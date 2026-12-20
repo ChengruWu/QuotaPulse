@@ -2,16 +2,18 @@
 
 <img src="src-tauri/icons/128x128.png" width="76" alt="QuotaPulse 图标" />
 
-# QuotaPulse
+# QuotaPulse（CMK75 键盘小屏版）
 
-专为 **Windows** 打造的轻量系统托盘与桌面悬浮窗监控工具，支持 **Codex (GPT)** 与 **Antigravity（Gemini Models、Claude & GPT、Gemini 4 Argon）** 额度查看 —— **可单独只用其中一个，也可双服务同屏查看**。
+专为 **Windows** 打造的轻量系统托盘、桌面悬浮窗与 **腹灵 CMK75 键盘小屏（`240 × 135`）** 额度监控工具，支持 **Codex (GPT)** 与 **Antigravity（Gemini Models、Claude & GPT、Gemini 4 Argon）** —— **可单独只用其中一个，也可双服务同屏查看并同步到键盘屏幕**。
 
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D4?style=flat-square&logo=windows)](https://github.com/ChengruWu/QuotaPulse/releases/latest)
-[![Version](https://img.shields.io/badge/Version-v0.2.1-4F7DF6?style=flat-square)](https://github.com/ChengruWu/QuotaPulse/releases/latest)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D4?style=flat-square&logo=windows)](https://github.com/ChengruWu/QuotaPulse/releases)
+[![Version](https://img.shields.io/badge/Version-cmk75--v0.2.1-4F7DF6?style=flat-square)](https://github.com/ChengruWu/QuotaPulse/releases)
 [![Stack](https://img.shields.io/badge/Built%20with-Tauri%202%20%C2%B7%20React%20%C2%B7%20Rust-24C8DB?style=flat-square)](#本地开发与发布)
 [![License](https://img.shields.io/badge/License-MIT-22C55E?style=flat-square)](LICENSE)
 
 [English](README.md) · **简体中文**
+
+> **分支说明**：当前 `cmk75` 分支为面向 **腹灵 CMK75 键盘小屏用户** 的独立版本，使用独立的 `cmk75-v*` 预发布版本与 `cmk75-latest` 自动更新通道。如果你不需要键盘小屏推送功能，请使用 [`main`](https://github.com/ChengruWu/QuotaPulse/tree/main) 分支的[标准正式版](https://github.com/ChengruWu/QuotaPulse/releases/latest)。
 
 <br />
 
@@ -28,7 +30,8 @@
 - **7 路任务栏托盘额度自由切换（5h / 周额度）**：在 Windows 系统托盘图标（`32 × 32`）上实时绘制剩余百分比，提供差异化渐变底色、健康色边框与双行多池速览 Tooltip。可在卡片分段按钮或托盘右键菜单中随时切换 **Codex (GPT)**（5h / 周额度）、**Gemini**（5h / 周额度）、**Claude & GPT**（5h / 周额度）与 **Gemini 4 Argon**（周额度）。
 - **多源可拖拽桌面悬浮球（`100 × 100`）**：在托盘右键菜单开启 **Floating widget / 桌面悬浮窗**，即可显示半透明悬浮球，实时跟随当前所选托盘源并标注服务/周期标签（`GPT`、`GPT·W`、`GEM`、`GEM·W`、`3P`、`3P·W`、`ARGON`），右上角徽章展示 Codex 重置机会数或次要窗口额度；悬停平滑贴边展开详情，支持置顶与鼠标穿透锁定。
 - **诚实的状态与健康分级**：以健康（`>= 50%`）、预警（`10%–49%`）、告急（`< 10%`）三套极光配色直观区分余量；遇到过期（stale）、未登录（支持一键 **打开 Antigravity**）或接口不可用时如实提示，绝不伪造或估算数值。
-- **内置中英双语切换与签名自动更新**：卡片顶栏与托盘菜单均支持一键切换简体中文（`zh-CN`）/ 英文（`en`），偏好配置带 `.json.bak` 原子备份持久化，启动及每 6 小时自动检查带签名校验的 Windows NSIS 更新。
+- **内置中英双语切换与独立签名自动更新**：卡片顶栏与托盘菜单均支持一键切换简体中文（`zh-CN`）/ 英文（`en`），偏好配置带 `.json.bak` 原子备份持久化，启动及每 6 小时自动通过独立的 `cmk75-latest` 通道检查带签名校验的 Windows NSIS 更新。
+- **腹灵 CMK75 键盘小屏（`240 × 135`）同步**：将当前托盘选中的额度源实时渲染为极光状态卡片（含健康分级、大号剩余百分比、重置倒计时、副行信息与进度条），通过 Windows USB HID 推送至有线连接的 CMK75，内置低频省心防闪存磨损策略、`DeviceID 3411` 校验与 `rhythm_service.exe` 冲突避让。
 
 ## 界面预览
 
@@ -90,19 +93,34 @@ QuotaPulse 启动后默认驻留在 Windows 系统托盘中：
   - **Refresh now / 立即刷新** —— 立即并行刷新已启用的全部服务额度。
   - **Services / 显示服务** —— 独立开关 **Codex (GPT)** 与 **Antigravity (Gemini)**（至少保留一项启用）。
   - **Tray display / 托盘显示额度** —— 在当前可用的 `5h` 与 `周额度` 池之间切换任务栏托盘图标。
+  - **Keyboard screen (CMK75) / 键盘小屏 (CMK75)** —— 控制 **Auto-sync to CMK75 / 自动同步到小屏**（默认开启）、**Low-frequency mode / 低频省心模式**（默认开启）、**Push now / 立即推送**，以及选择写入目标 **Layer 1–5 / 图层 1–5**（默认 **图层 5**）。
   - **Check for updates / 检查更新**、**Unlock widget / 解锁穿透**、**Switch Language / 切换语言**、**Start at login / 开机自启**、**Quit / 退出**。
 
 > **托盘图标显示提示**：Windows 默认可能将新应用图标折叠进任务栏溢出箭头（`^`）。如需常驻任务栏右下角，请前往 **设置 → 个性化 → 任务栏 → 其他系统托盘图标**，开启 **QuotaPulse**。
 
+## 腹灵 CMK75 键盘小屏同步
+
+本分支内置 Windows 原生 USB HID 屏幕推送能力，适配 **腹灵 CMK75**（`VID 0x3151`、`PID 0x4015`、`UsagePage 0xFFFF`、`Usage 0x0002`，并校验 `DeviceID == 3411`）：
+
+- **有线 USB 直连**：通过 CMK75 厂商 HID 协议（`0xA5` 握手 + 1158 个 `0x25` 列主序 RGB565 数据包）写入屏幕；发送前先检测设备连接与冲突，未插线或无线模式下不会白跑渲染。
+- **与托盘源和界面语言联动**：自动跟随当前托盘选中的额度源（`CODEX`、`GEMINI`、`CLAUDE/GPT` 或 `ARGON` 的 `5H` / 周额度）与中英文设置，渲染 240×135 卡片（品牌胶囊、健康徽章、大号百分比、重置倒计时、副行额度与底部进度条）。
+- **防闪存磨损策略**：
+  - **低频省心模式（默认）**：仅在图层/额度源/健康档位/状态/语言变化或百分比变动 `>= 5%` 时立即推送；小幅波动或倒计时变化最多每 **30 分钟** 刷新一次。
+  - **实时模式**：核心状态变化立即推送；仅倒计时变化按剩余时间自适应节流（`<= 10m` 冷却 60 秒、`< 60m` 冷却 120 秒、其余冷却 300 秒）。
+  - **失败退避与强推**：断连或冲突后自动重试冷却 60 秒；点击托盘 **立即推送** 即使关闭自动同步也会立即执行一次推送。
+- **驱动冲突避让**：当检测到腹灵驱动 `rhythm_service.exe` 占用接口且灯效处于音乐律动/屏幕同步（`LedMode 20–22`）时，自动跳过写入以防止半帧花屏。
+- **排查与测试脚本**：最近一次推送状态会单行覆盖记录到 `%TEMP%\quotapulse-cmk75.log`；仓库附带 `scripts/cmk75-screen-test.ps1`（默认 `-PreviewOnly` 导出预览图，也可 `-Push -Layer 5` 单独测试推屏）。
+
 ## 下载与安装（Windows）
 
-前往 GitHub Releases 下载最新 Windows 安装包：
+前往 GitHub Releases 下载 CMK75 键盘小屏版安装包：
 
-- **最新版本**：https://github.com/ChengruWu/QuotaPulse/releases/latest
+- **CMK75 专属版本（`cmk75-v*` 预发布列表）**：https://github.com/ChengruWu/QuotaPulse/releases
+- **普通标准版（不含键盘小屏推送）**：https://github.com/ChengruWu/QuotaPulse/releases/latest
 - **推荐安装包**：
   - NSIS 安装包：`QuotaPulse_0.2.1_x64-setup.exe`（默认支持应用内自动更新）
   - MSI 安装包：`QuotaPulse_0.2.1_x64_en-US.msi`
-- **从 Quota Float v0.1.7 平滑升级**：QuotaPulse 保留原有 `app.quotafloat.desktop` 应用标识、`%APPDATA%\app.quotafloat.desktop\preferences.json` 配置文件以及更新通道，旧版配置与自动更新可无缝延续。
+- **与普通版二选一安装 & 更新隔离**：CMK75 版与标准版共用 `app.quotafloat.desktop` 应用标识和 `%APPDATA%\app.quotafloat.desktop\preferences.json` 配置文件，切换版本可无缝保留原有偏好设置；但更新通道完全独立（固定拉取 `releases/download/cmk75-latest/latest.json`），两套版本不会互相串更。
 
 > **SmartScreen 提示**：当前安装包未附加 Windows Authenticode 代码签名证书，首次运行可能弹出 Windows SmartScreen 提示。应用内自动更新包均附带 Tauri 加密签名（`.sig` / `latest.json`）以校验更新完整性。
 
@@ -142,7 +160,8 @@ npm run tauri dev
 GitHub Actions 面向 Windows 平台配置了完整流水线：
 
 - **CI（push / PR）**：自动运行前端测试（`npm test`）、Rust 单元测试（`cargo test`）、Web 构建（`npm run build`）、依赖审计与 Windows Tauri 打包校验。
-- **`v*` 标签发布**：在 `windows-latest` 上构建带更新签名的 Windows 产物（`NSIS`、`MSI`、`.sig`、`latest.json`）并上传至 GitHub 草稿 Release。
+- **`cmk75-v*` 标签发布**：在 `windows-latest` 上构建带更新签名的 Windows 产物（`NSIS`、`MSI`、`.sig`、`latest.json`），以 **Pre-release** 形式发布 `QuotaPulse CMK75 v<version>`（不影响 `main` 的 `/releases/latest`），并自动将 `latest.json` 同步到 `cmk75-latest` 滚动更新通道。
+- **维护同步**：通用功能修复先在 `main` 提交，再在 `cmk75` 分支执行 `git merge main` 同步（切勿将 `cmk75` 反向合并回 `main`）。
 
 详情请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)。
 

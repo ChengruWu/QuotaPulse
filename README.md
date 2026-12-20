@@ -2,16 +2,18 @@
 
 <img src="src-tauri/icons/128x128.png" width="76" alt="QuotaPulse icon" />
 
-# QuotaPulse
+# QuotaPulse (CMK75 Edition)
 
-Windows-only system tray monitor and floating desktop widget for **Codex (GPT)** and **Antigravity (Gemini Models, Claude & GPT, Gemini 4 Argon)** — use **either service independently** or monitor **both together** at a glance.
+Windows-only system tray monitor, floating desktop widget, and **FL-ESPORTS CMK75 keyboard LCD (`240 × 135`)** sync tool for **Codex (GPT)** and **Antigravity (Gemini Models, Claude & GPT, Gemini 4 Argon)** — use **either service independently** or monitor **both together** at a glance.
 
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D4?style=flat-square&logo=windows)](https://github.com/ChengruWu/QuotaPulse/releases/latest)
-[![Version](https://img.shields.io/badge/Version-v0.2.1-4F7DF6?style=flat-square)](https://github.com/ChengruWu/QuotaPulse/releases/latest)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D4?style=flat-square&logo=windows)](https://github.com/ChengruWu/QuotaPulse/releases)
+[![Version](https://img.shields.io/badge/Version-cmk75--v0.2.1-4F7DF6?style=flat-square)](https://github.com/ChengruWu/QuotaPulse/releases)
 [![Stack](https://img.shields.io/badge/Built%20with-Tauri%202%20%C2%B7%20React%20%C2%B7%20Rust-24C8DB?style=flat-square)](#development--release)
 [![License](https://img.shields.io/badge/License-MIT-22C55E?style=flat-square)](LICENSE)
 
 **English** · [简体中文](README.zh-CN.md)
+
+> **Branch note**: This `cmk75` branch is the dedicated **FL-ESPORTS CMK75 keyboard LCD edition** with its own `cmk75-v*` releases and isolated `cmk75-latest` auto-update channel. Don't have a CMK75 keyboard? Use the standard edition on the [`main`](https://github.com/ChengruWu/QuotaPulse/tree/main) branch / [latest stable release](https://github.com/ChengruWu/QuotaPulse/releases/latest).
 
 <br />
 
@@ -28,7 +30,8 @@ Windows-only system tray monitor and floating desktop widget for **Codex (GPT)**
 - **7 selectable taskbar quota sources (5h & Weekly)**: Displays the live remaining percentage directly on the Windows system tray icon (`32 × 32`, with provider-tinted gradients, health-colored borders, and a two-line multi-pool tooltip). Switch anytime between **Codex (GPT)** (`5h` / `Weekly`), **Gemini** (`5h` / `Weekly`), **Claude & GPT** (`5h` / `Weekly`), and **Gemini 4 Argon** (`Weekly`) from the card pills or tray right-click menu.
 - **Multi-source draggable floating orb (`100 × 100`)**: Toggle **Floating widget / 桌面悬浮窗** from the tray menu to float a translucent draggable orb that tracks your active tray quota source (`GPT`, `GPT·W`, `GEM`, `GEM·W`, `3P`, `3P·W`, `ARGON`), shows a corner badge (Codex reset credits or secondary window), expands smoothly on hover while anchoring to screen edges, and supports always-on-top and click-through lock.
 - **Honest health & status indicators**: Healthy (`>= 50%`), caution (`10%–49%`), and critical (`< 10%`) color themes, plus clear stale, signed-out (with one-click **Open Antigravity**), and unavailable states—never fabricates or estimates percentages.
-- **Built-in bilingual UI & signed auto-updates**: One-click Chinese (`zh-CN`) / English (`en`) switch inside the overview card or tray menu, atomic preference persistence (`.json.bak` backup), and signed Windows NSIS auto-updates checked on startup and every 6 hours.
+- **Built-in bilingual UI & signed auto-updates**: One-click Chinese (`zh-CN`) / English (`en`) switch inside the overview card or tray menu, atomic preference persistence (`.json.bak` backup), and signed Windows NSIS auto-updates via the isolated `cmk75-latest` channel (checked on startup and every 6 hours).
+- **FL-ESPORTS CMK75 keyboard LCD (`240 × 135`) sync**: Renders the active tray quota source (health color theme, hero percentage, reset countdown, secondary window, and progress bar) and pushes it to a wired CMK75 over Windows USB HID with low-frequency flash-wear protection, `DeviceID 3411` verification, and `rhythm_service.exe` contention detection.
 
 ## Interface Preview
 
@@ -90,19 +93,34 @@ QuotaPulse starts hidden in the Windows system tray:
   - **Refresh now / 立即刷新** — Trigger an immediate parallel refresh of enabled services.
   - **Services / 显示服务** — Toggle **Codex (GPT)** and **Antigravity (Gemini)** independently (at least one remains active).
   - **Tray display / 托盘显示额度** — Switch the taskbar icon between available `5h` and `Weekly` quota pools.
+  - **Keyboard screen (CMK75) / 键盘小屏 (CMK75)** — Toggle **Auto-sync to CMK75 / 自动同步到小屏** (on by default), toggle **Low-frequency mode / 低频省心模式** (on by default), trigger **Push now / 立即推送**, or select target **Layer 1–5 / 图层 1–5** (default **Layer 5**).
   - **Check for updates / 检查更新**, **Unlock widget / 解锁穿透**, **Switch Language / 切换语言**, **Start at login / 开机自启**, **Quit / 退出**.
 
 > **Taskbar visibility tip**: Windows controls which third-party icons stay visible. If QuotaPulse only appears inside the overflow chevron (`^`), open **Settings → Personalization → Taskbar → Other system tray icons** and turn on **QuotaPulse**.
 
+## FL-ESPORTS CMK75 Keyboard LCD Sync
+
+This edition adds native Windows USB HID screen synchronization for the **FL-ESPORTS CMK75** (`VID 0x3151`, `PID 0x4015`, `UsagePage 0xFFFF`, `Usage 0x0002`, verified `DeviceID 3411`):
+
+- **Wired USB connection**: Uses the CMK75 wired vendor HID upload protocol (`0xA5` handshake + 1158 `0x25` RGB565 column-major packets) and checks HID availability before rendering so unplugged/wireless sessions incur minimal overhead.
+- **Follows your active tray source & language**: Displays the currently selected tray quota pool (`CODEX`, `GEMINI`, `CLAUDE/GPT`, or `ARGON`, `5H` or `WK`), health status badge, big percentage, compact reset countdown, secondary window, and bottom progress bar in Chinese or English.
+- **Flash-wear protection**:
+  - **Low-frequency mode (default)**: Pushes immediately on layer/source/tier/status/language changes or `>= 5%` movement; small drifts or countdown ticks refresh at most every **30 minutes**.
+  - **Real-time mode**: Pushes immediately on core data changes; countdown-only ticks throttle adaptively (`60s` when `<= 10m` left, `120s` under `60m`, `300s` otherwise).
+  - **Failure backoff**: Automatic retries wait `60s` after a disconnect or contention error; **Push now / 立即推送** forces an immediate one-shot sync even if auto-sync is turned off.
+- **Driver contention guard**: If F.L Driver's `rhythm_service.exe` holds the HID interface concurrently in music/screen-sync LED mode (`LedMode 20–22`), QuotaPulse skips the upload cleanly instead of risking a corrupted frame.
+- **Diagnostics & standalone script**: The latest single-line push result is written to `%TEMP%\quotapulse-cmk75.log`. You can also test rendering or manual pushes independently with `scripts/cmk75-screen-test.ps1` (`-PreviewOnly` by default, or `-Push -Layer 5`).
+
 ## Download & Upgrade (Windows)
 
-Download the latest Windows build from GitHub Releases:
+Download the CMK75 edition installers from GitHub Releases:
 
-- **Latest release**: https://github.com/ChengruWu/QuotaPulse/releases/latest
+- **CMK75 releases (`cmk75-v*` Pre-releases)**: https://github.com/ChengruWu/QuotaPulse/releases
+- **Standard edition (without CMK75 sync)**: https://github.com/ChengruWu/QuotaPulse/releases/latest
 - **Recommended installers**:
   - NSIS installer: `QuotaPulse_0.2.1_x64-setup.exe` (default for automatic updates)
   - MSI package: `QuotaPulse_0.2.1_x64_en-US.msi`
-- **Upgrading from Quota Float v0.1.7**: QuotaPulse preserves the `app.quotafloat.desktop` identifier, `%APPDATA%\app.quotafloat.desktop\preferences.json`, and updater channel so existing settings and automatic updates carry over cleanly.
+- **Mutually exclusive install & isolated updates**: The CMK75 edition shares the `app.quotafloat.desktop` identifier and `%APPDATA%\app.quotafloat.desktop\preferences.json` with standard QuotaPulse so switching editions preserves your settings. Auto-updates are strictly separated: this edition checks `releases/download/cmk75-latest/latest.json` and never cross-updates with `main`.
 
 > **SmartScreen note**: Release installers are not signed with a Windows Authenticode certificate and may trigger Windows SmartScreen warnings on first launch. Tauri auto-updater packages include cryptographic update signatures (`.sig` / `latest.json`) to verify update integrity.
 
@@ -142,7 +160,8 @@ npm run tauri dev
 GitHub Actions workflows are configured exclusively for Windows builds:
 
 - **CI** on push / PR: runs frontend tests (`npm test`), Rust tests (`cargo test`), web build (`npm run build`), dependency audit, and Windows Tauri bundle verification.
-- **`v*` tags**: builds signed Windows updater artifacts (`NSIS`, `MSI`, `.sig`, `latest.json`) and uploads them to a draft GitHub Release.
+- **`cmk75-v*` tags**: builds signed Windows updater artifacts (`NSIS`, `MSI`, `.sig`, `latest.json`), publishes them as a GitHub **Pre-release** (`QuotaPulse CMK75 v<version>`) so `main`'s `/releases/latest` is untouched, and syncs `latest.json` to the rolling `cmk75-latest` updater channel.
+- **Syncing core updates**: merge shared updates from `main` into `cmk75` (`git merge main`); do not merge `cmk75` back into `main`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
