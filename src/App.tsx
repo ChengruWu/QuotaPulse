@@ -33,6 +33,9 @@ const DEFAULT_PREFS: WidgetPreferences = {
   trayProvider: "codex",
   showCodex: true,
   showAntigravity: true,
+  cmk75Enabled: true,
+  cmk75Layer: 5,
+  cmk75SyncMode: "low",
 };
 
 function normalizePrefs(value: Partial<WidgetPreferences>): WidgetPreferences {

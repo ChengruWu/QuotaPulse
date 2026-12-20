@@ -46,4 +46,7 @@ export interface WidgetPreferences {
   trayProvider: TrayProviderId;
   showCodex: boolean;
   showAntigravity: boolean;
+  cmk75Enabled?: boolean;
+  cmk75Layer?: number;
+  cmk75SyncMode?: "low" | "realtime";
 }

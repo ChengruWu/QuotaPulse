@@ -1,4 +1,5 @@
 mod antigravity;
+mod cmk75;
 mod codex;
 mod models;
 mod tray_status;
@@ -65,6 +66,9 @@ struct TrayMenuSignature {
     has_3p_short: bool,
     has_3p_weekly: bool,
     has_argon_weekly: bool,
+    cmk75_enabled: bool,
+    cmk75_layer: u8,
+    cmk75_low_frequency: bool,
 }
 
 fn popup_height_for(preferences: &WidgetPreferences, snapshots: &[ProviderSnapshot]) -> u32 {
@@ -144,6 +148,9 @@ fn menu_signature_for(
         has_3p_short,
         has_3p_weekly,
         has_argon_weekly,
+        cmk75_enabled: prefs.cmk75_enabled,
+        cmk75_layer: prefs.cmk75_layer,
+        cmk75_low_frequency: prefs.cmk75_sync_mode == "low",
     }
 }
 
@@ -161,6 +168,7 @@ struct AppState {
     last_floating_position: Mutex<Option<Point>>,
     last_popup_height: Mutex<Option<u32>>,
     tray_menu_signature: Mutex<Option<TrayMenuSignature>>,
+    cmk75: cmk75::Cmk75SyncManager,
 }
 
 fn build_http_client() -> reqwest::Client {
@@ -336,11 +344,19 @@ async fn fetch_and_publish(app: &AppHandle, force: bool, include_antigravity: bo
         let _ = app.emit_to("widget", "preferences-changed", updated_prefs);
     }
 
-    publish_snapshots(app, &values);
+    publish_snapshots_with_options(app, &values, force && include_antigravity);
     values
 }
 
 fn publish_snapshots(app: &AppHandle, values: &[ProviderSnapshot]) {
+    publish_snapshots_with_options(app, values, false);
+}
+
+fn publish_snapshots_with_options(
+    app: &AppHandle,
+    values: &[ProviderSnapshot],
+    force_cmk75: bool,
+) {
     let _ = app.emit_to("widget", "snapshots-changed", values.to_vec());
     let preferences = app
         .state::<AppState>()
@@ -351,6 +367,27 @@ fn publish_snapshots(app: &AppHandle, values: &[ProviderSnapshot]) {
     update_windows_tray(app, values);
     sync_tray_menu(app, &preferences, values);
     resize_open_popup_if_needed(app, &preferences, values);
+    sync_cmk75_screen(app, values, &preferences, force_cmk75, false);
+}
+
+fn sync_cmk75_screen(
+    app: &AppHandle,
+    snapshots: &[ProviderSnapshot],
+    preferences: &WidgetPreferences,
+    force: bool,
+    ignore_disabled: bool,
+) {
+    if snapshots.is_empty() && !force {
+        return;
+    }
+    let enabled = ignore_disabled || preferences.cmk75_enabled;
+    if !enabled {
+        return;
+    }
+    let model = cmk75::build_card_model(snapshots, preferences, chrono::Utc::now());
+    if let Some(state) = app.try_state::<AppState>() {
+        state.cmk75.schedule_sync(model, true, force);
+    }
 }
 
 fn update_windows_tray(app: &AppHandle, snapshots: &[ProviderSnapshot]) {
@@ -368,6 +405,10 @@ fn update_windows_tray(app: &AppHandle, snapshots: &[ProviderSnapshot]) {
 }
 
 fn update_tray_from_cache(app: &AppHandle) {
+    update_tray_from_cache_with_cmk75(app, false);
+}
+
+fn update_tray_from_cache_with_cmk75(app: &AppHandle, force_cmk75: bool) {
     let values = app
         .state::<AppState>()
         .snapshot_cache
@@ -383,6 +424,7 @@ fn update_tray_from_cache(app: &AppHandle) {
         .unwrap_or_default();
     update_windows_tray(app, &values);
     sync_tray_menu(app, &preferences, &values);
+    sync_cmk75_screen(app, &values, &preferences, force_cmk75, false);
 }
 
 fn load_preferences(path: &PathBuf) -> WidgetPreferences {
@@ -683,6 +725,90 @@ fn select_tray_provider(app: &AppHandle, provider: &str) {
         }
     }
     update_tray_from_cache(app);
+}
+
+fn toggle_cmk75_sync(app: &AppHandle) {
+    let mut newly_enabled = false;
+    if let Some(state) = app.try_state::<AppState>() {
+        if let Ok(mut prefs) = state.preferences.lock() {
+            prefs.cmk75_enabled = !prefs.cmk75_enabled;
+            newly_enabled = prefs.cmk75_enabled;
+            let normalized = prefs.clone().normalized();
+            *prefs = normalized.clone();
+            let _ = persist_preferences(&state.preferences_path, &normalized);
+            let _ = app.emit_to("widget", "preferences-changed", normalized);
+        }
+    }
+    update_tray_from_cache_with_cmk75(app, newly_enabled);
+}
+
+fn toggle_cmk75_low_frequency(app: &AppHandle) {
+    if let Some(state) = app.try_state::<AppState>() {
+        if let Ok(mut prefs) = state.preferences.lock() {
+            prefs.cmk75_sync_mode = if prefs.cmk75_sync_mode == "low" {
+                "realtime".into()
+            } else {
+                "low".into()
+            };
+            let normalized = prefs.clone().normalized();
+            *prefs = normalized.clone();
+            let _ = persist_preferences(&state.preferences_path, &normalized);
+            let _ = app.emit_to("widget", "preferences-changed", normalized);
+        }
+    }
+    update_tray_from_cache(app);
+}
+
+fn select_cmk75_layer(app: &AppHandle, layer: u8) {
+    let mut enabled = false;
+    if let Some(state) = app.try_state::<AppState>() {
+        if let Ok(mut prefs) = state.preferences.lock() {
+            prefs.cmk75_layer = layer.clamp(1, 5);
+            let normalized = prefs.clone().normalized();
+            enabled = normalized.cmk75_enabled;
+            *prefs = normalized.clone();
+            let _ = persist_preferences(&state.preferences_path, &normalized);
+            let _ = app.emit_to("widget", "preferences-changed", normalized);
+        }
+    }
+    update_tray_from_cache_with_cmk75(app, enabled);
+}
+
+fn push_cmk75_now(app: &AppHandle) {
+    let (values, preferences) = {
+        let Some(state) = app.try_state::<AppState>() else {
+            return;
+        };
+        let values = state
+            .snapshot_cache
+            .lock()
+            .ok()
+            .and_then(|cache| cache.as_ref().map(|(_, values)| values.clone()))
+            .unwrap_or_default();
+        let preferences = state
+            .preferences
+            .lock()
+            .map(|value| value.clone())
+            .unwrap_or_default();
+        (values, preferences)
+    };
+    if values.is_empty() {
+        let app_handle = app.clone();
+        tauri::async_runtime::spawn(async move {
+            let fetched = fetch_and_publish(&app_handle, true, true).await;
+            let prefs = app_handle
+                .state::<AppState>()
+                .preferences
+                .lock()
+                .map(|value| value.clone())
+                .unwrap_or_default();
+            if !prefs.cmk75_enabled {
+                sync_cmk75_screen(&app_handle, &fetched, &prefs, true, true);
+            }
+        });
+    } else {
+        sync_cmk75_screen(app, &values, &preferences, true, true);
+    }
 }
 
 fn set_presentation(app: &AppHandle, presentation: WindowPresentation) {
@@ -1103,6 +1229,88 @@ fn build_tray_menu(app: &AppHandle, sig: &TrayMenuSignature) -> tauri::Result<Me
         &source_items,
     )?;
 
+    let cmk75_toggle = CheckMenuItem::with_id(
+        app,
+        "cmk75_toggle",
+        "Auto-sync to CMK75 / 自动同步到小屏",
+        true,
+        sig.cmk75_enabled,
+        None::<&str>,
+    )?;
+    let cmk75_push_now = MenuItem::with_id(
+        app,
+        "cmk75_push_now",
+        "Push now / 立即推送",
+        true,
+        None::<&str>,
+    )?;
+    let cmk75_low_frequency = CheckMenuItem::with_id(
+        app,
+        "cmk75_low_frequency",
+        "Low-frequency mode / 低频省心模式",
+        sig.cmk75_enabled,
+        sig.cmk75_low_frequency,
+        None::<&str>,
+    )?;
+    let cmk75_sep = PredefinedMenuItem::separator(app)?;
+    let cmk75_layer_1 = CheckMenuItem::with_id(
+        app,
+        "cmk75_layer_1",
+        "Layer 1 / 图层 1",
+        true,
+        sig.cmk75_layer == 1,
+        None::<&str>,
+    )?;
+    let cmk75_layer_2 = CheckMenuItem::with_id(
+        app,
+        "cmk75_layer_2",
+        "Layer 2 / 图层 2",
+        true,
+        sig.cmk75_layer == 2,
+        None::<&str>,
+    )?;
+    let cmk75_layer_3 = CheckMenuItem::with_id(
+        app,
+        "cmk75_layer_3",
+        "Layer 3 / 图层 3",
+        true,
+        sig.cmk75_layer == 3,
+        None::<&str>,
+    )?;
+    let cmk75_layer_4 = CheckMenuItem::with_id(
+        app,
+        "cmk75_layer_4",
+        "Layer 4 / 图层 4",
+        true,
+        sig.cmk75_layer == 4,
+        None::<&str>,
+    )?;
+    let cmk75_layer_5 = CheckMenuItem::with_id(
+        app,
+        "cmk75_layer_5",
+        "Layer 5 (Default) / 图层 5（默认）",
+        true,
+        sig.cmk75_layer == 5,
+        None::<&str>,
+    )?;
+    let cmk75_menu = Submenu::with_id_and_items(
+        app,
+        "cmk75_menu",
+        "Keyboard screen (CMK75) / 键盘小屏 (CMK75)",
+        true,
+        &[
+            &cmk75_toggle as &dyn IsMenuItem<Wry>,
+            &cmk75_low_frequency,
+            &cmk75_push_now,
+            &cmk75_sep,
+            &cmk75_layer_1,
+            &cmk75_layer_2,
+            &cmk75_layer_3,
+            &cmk75_layer_4,
+            &cmk75_layer_5,
+        ],
+    )?;
+
     let separator = PredefinedMenuItem::separator(app)?;
     let check_updates = MenuItem::with_id(
         app,
@@ -1136,6 +1344,7 @@ fn build_tray_menu(app: &AppHandle, sig: &TrayMenuSignature) -> tauri::Result<Me
     top_items.extend([
         &services_menu as &dyn IsMenuItem<Wry>,
         &tray_source_menu,
+        &cmk75_menu,
         &separator,
         &check_updates,
         &unlock,
@@ -1248,6 +1457,14 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
             "tray_3p" => select_tray_provider(app, "antigravity_3p"),
             "tray_3p_weekly" => select_tray_provider(app, "antigravity_3p_weekly"),
             "tray_argon_weekly" => select_tray_provider(app, "gemini_argon_weekly"),
+            "cmk75_toggle" => toggle_cmk75_sync(app),
+            "cmk75_low_frequency" => toggle_cmk75_low_frequency(app),
+            "cmk75_push_now" => push_cmk75_now(app),
+            "cmk75_layer_1" => select_cmk75_layer(app, 1),
+            "cmk75_layer_2" => select_cmk75_layer(app, 2),
+            "cmk75_layer_3" => select_cmk75_layer(app, 3),
+            "cmk75_layer_4" => select_cmk75_layer(app, 4),
+            "cmk75_layer_5" => select_cmk75_layer(app, 5),
             "check_updates" => updates::start_check(app.clone(), true),
             "unlock" => {
                 let _ = apply_lock(app, false);
@@ -1331,6 +1548,7 @@ pub fn run() {
                 last_floating_position: Mutex::new(None),
                 last_popup_height: Mutex::new(None),
                 tray_menu_signature: Mutex::new(None),
+                cmk75: cmk75::Cmk75SyncManager::default(),
             });
             let tray_ready = setup_tray(app).is_ok();
             if !tray_ready {
@@ -1520,6 +1738,9 @@ mod tests {
         assert!(!sig.has_3p_short);
         assert!(sig.has_3p_weekly);
         assert!(!sig.has_argon_weekly);
+        assert!(sig.cmk75_enabled);
+        assert_eq!(sig.cmk75_layer, 5);
+        assert!(sig.cmk75_low_frequency);
 
         let signed_out_gemini = ProviderSnapshot::failure_for(
             "gemini",

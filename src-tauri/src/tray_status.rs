@@ -82,7 +82,7 @@ pub fn merge_snapshots(
         .collect()
 }
 
-fn snapshot_can_show_percent(snapshot: &ProviderSnapshot, now: DateTime<Utc>) -> bool {
+pub(crate) fn snapshot_can_show_percent(snapshot: &ProviderSnapshot, now: DateTime<Utc>) -> bool {
     if snapshot.status == "ok" {
         return true;
     }

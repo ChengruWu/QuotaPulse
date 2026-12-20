@@ -84,6 +84,12 @@ pub struct WidgetPreferences {
     pub show_codex: bool,
     #[serde(default = "default_show_provider")]
     pub show_antigravity: bool,
+    #[serde(default = "default_cmk75_enabled")]
+    pub cmk75_enabled: bool,
+    #[serde(default = "default_cmk75_layer")]
+    pub cmk75_layer: u8,
+    #[serde(default = "default_cmk75_sync_mode")]
+    pub cmk75_sync_mode: String,
 }
 
 fn default_always_on_top() -> bool {
@@ -104,6 +110,18 @@ fn default_tray_provider() -> String {
 
 fn default_show_provider() -> bool {
     true
+}
+
+fn default_cmk75_enabled() -> bool {
+    true
+}
+
+fn default_cmk75_layer() -> u8 {
+    5
+}
+
+fn default_cmk75_sync_mode() -> String {
+    "low".into()
 }
 
 pub fn is_codex_tray_provider(value: &str) -> bool {
@@ -147,6 +165,9 @@ impl Default for WidgetPreferences {
             tray_provider: default_tray_provider(),
             show_codex: default_show_provider(),
             show_antigravity: default_show_provider(),
+            cmk75_enabled: default_cmk75_enabled(),
+            cmk75_layer: default_cmk75_layer(),
+            cmk75_sync_mode: default_cmk75_sync_mode(),
         }
     }
 }
@@ -175,6 +196,10 @@ impl WidgetPreferences {
         } else if !self.show_antigravity && is_antigravity_tray_provider(&self.tray_provider) {
             self.tray_provider = "codex".into();
         }
+        self.cmk75_layer = self.cmk75_layer.clamp(1, 5);
+        if self.cmk75_sync_mode != "low" && self.cmk75_sync_mode != "realtime" {
+            self.cmk75_sync_mode = default_cmk75_sync_mode();
+        }
         self
     }
 }
@@ -191,6 +216,23 @@ mod tests {
         assert!(normalized.show_codex);
         assert!(normalized.show_antigravity);
         assert_eq!(normalized.tray_provider, "gemini");
+        assert!(normalized.cmk75_enabled);
+        assert_eq!(normalized.cmk75_layer, 5);
+        assert_eq!(normalized.cmk75_sync_mode, "low");
+
+        let clamped_low = WidgetPreferences {
+            cmk75_layer: 0,
+            ..WidgetPreferences::default()
+        }
+        .normalized();
+        assert_eq!(clamped_low.cmk75_layer, 1);
+
+        let clamped_high = WidgetPreferences {
+            cmk75_layer: 9,
+            ..WidgetPreferences::default()
+        }
+        .normalized();
+        assert_eq!(clamped_high.cmk75_layer, 5);
     }
 
     #[test]
