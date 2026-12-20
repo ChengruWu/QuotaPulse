@@ -520,6 +520,8 @@ fn normalize_plan_badge(raw: &str) -> String {
         "ULTRA".into()
     } else if lower.contains("pro") {
         "PRO".into()
+    } else if lower.contains("plus") {
+        "PLUS".into()
     } else if lower.contains("enterprise") {
         "ENT".into()
     } else if lower.contains("standard") {
@@ -666,21 +668,6 @@ fn classify_group_id(display_name: &str, buckets: &[Value]) -> (String, String) 
             combined.push_str(&id.to_ascii_lowercase());
         }
     }
-    let is_primary_gemini_group = display_name.to_ascii_lowercase().contains("gemini models")
-        || buckets.iter().any(|bucket| {
-            pick_str(bucket, &["bucketId", "bucket_id", "id"]).is_some_and(|id| {
-                let lower = id.to_ascii_lowercase();
-                lower.starts_with("gemini-") && !lower.contains("argon")
-            })
-        });
-    if combined.contains("argon") && !is_primary_gemini_group {
-        let label = if display_name.is_empty() {
-            "Gemini 4 Argon".to_string()
-        } else {
-            display_name.to_string()
-        };
-        return ("gemini_argon".into(), label);
-    }
     if combined.contains("3p") || combined.contains("claude") || combined.contains("gpt") {
         return ("antigravity_3p".into(), "Claude & GPT".into());
     }
@@ -778,7 +765,7 @@ fn parse_quota_summary(value: &Value) -> Option<ParsedQuota> {
             };
             let bucket_id = pick_str(bucket, &["bucketId", "bucket_id", "id"]).unwrap_or("");
             let (pool_id, label) = classify_group_id(bucket_id, std::slice::from_ref(bucket));
-            if pool_id == "gemini" || (!bucket_id.contains("3p") && !bucket_id.contains("argon")) {
+            if pool_id == "gemini" || !bucket_id.contains("3p") {
                 match kind {
                     WindowKind::Short => gemini_short = gemini_short.or(Some(window)),
                     WindowKind::Weekly => gemini_weekly = gemini_weekly.or(Some(window)),
@@ -801,8 +788,7 @@ fn parse_quota_summary(value: &Value) -> Option<ParsedQuota> {
 
     extra_pools.sort_by_key(|pool| match pool.id.as_str() {
         "antigravity_3p" => 0,
-        "gemini_argon" => 1,
-        _ => 2,
+        _ => 1,
     });
 
     if gemini_short.is_none() && gemini_weekly.is_none() && extra_pools.is_empty() {
@@ -1476,7 +1462,7 @@ mod tests {
     }
 
     #[test]
-    fn parses_all_three_antigravity_groups_and_omitted_zero_fraction() {
+    fn parses_antigravity_groups_and_omitted_zero_fraction() {
         let payload = serde_json::json!({
             "response": {
                 "groups": [
@@ -1512,16 +1498,6 @@ mod tests {
                                 "resetTime": "2026-11-19T20:52:00Z"
                             }
                         ]
-                    },
-                    {
-                        "displayName": "Gemini 4 Argon",
-                        "buckets": [
-                            {
-                                "bucketId": "gemini-argon-wtu-weekly",
-                                "window": "weekly",
-                                "remainingFraction": 1.0
-                            }
-                        ]
                     }
                 ]
             }
@@ -1530,19 +1506,13 @@ mod tests {
         let parsed = parse_quota_summary(&payload).expect("should parse all groups");
         assert_eq!(parsed.short_window.as_ref().unwrap().remaining_percent, 93.0);
         assert_eq!(parsed.weekly_window.as_ref().unwrap().remaining_percent, 97.0);
-        assert_eq!(parsed.extra_pools.len(), 2);
+        assert_eq!(parsed.extra_pools.len(), 1);
 
         let third_party = &parsed.extra_pools[0];
         assert_eq!(third_party.id, "antigravity_3p");
         assert_eq!(third_party.display_name, "Claude & GPT");
         assert_eq!(third_party.short_window.as_ref().unwrap().remaining_percent, 0.0);
         assert_eq!(third_party.weekly_window.as_ref().unwrap().remaining_percent, 44.0);
-
-        let argon = &parsed.extra_pools[1];
-        assert_eq!(argon.id, "gemini_argon");
-        assert_eq!(argon.display_name, "Gemini 4 Argon");
-        assert!(argon.short_window.is_none());
-        assert_eq!(argon.weekly_window.as_ref().unwrap().remaining_percent, 100.0);
     }
 
     #[test]
@@ -1581,6 +1551,7 @@ mod tests {
         assert_eq!(project.as_deref(), Some("proj-123"));
         assert_eq!(plan.as_deref(), Some("PRO"));
         assert_eq!(normalize_plan_badge("g1-ultra-tier"), "ULTRA");
+        assert_eq!(normalize_plan_badge("g1-plus-tier"), "PLUS");
         assert_eq!(normalize_plan_badge("free-tier"), "FREE");
     }
 
@@ -1637,7 +1608,7 @@ mod tests {
     }
 
     #[test]
-    fn parses_agy_cli_usage_json_with_string_response_and_all_three_pools() {
+    fn parses_agy_cli_usage_json_with_string_response_and_both_pools() {
         let cli_json = serde_json::json!({
             "conversation_id": "",
             "status": "SUCCESS",
@@ -1684,17 +1655,6 @@ mod tests {
                                     "reset_time": "2026-11-19T21:12:41Z"
                                 }
                             ]
-                        },
-                        {
-                            "name": "Gemini 4 Argon",
-                            "buckets": [
-                                {
-                                    "id": "gemini-argon-wtu-weekly",
-                                    "window": "weekly",
-                                    "remaining_fraction": 1.0,
-                                    "reset_time": "2026-11-26T16:53:48Z"
-                                }
-                            ]
                         }
                     ]
                 }
@@ -1704,11 +1664,9 @@ mod tests {
         let parsed = parse_cli_usage_output(raw.as_bytes(), b"", true).expect("should parse agy CLI output");
         assert!((parsed.short_window.as_ref().unwrap().remaining_percent - 69.21).abs() < 0.01);
         assert!((parsed.weekly_window.as_ref().unwrap().remaining_percent - 87.56).abs() < 0.01);
-        assert_eq!(parsed.extra_pools.len(), 2);
+        assert_eq!(parsed.extra_pools.len(), 1);
         assert_eq!(parsed.extra_pools[0].id, "antigravity_3p");
         assert!((parsed.extra_pools[0].short_window.as_ref().unwrap().remaining_percent - 57.84).abs() < 0.01);
-        assert_eq!(parsed.extra_pools[1].id, "gemini_argon");
-        assert_eq!(parsed.extra_pools[1].weekly_window.as_ref().unwrap().remaining_percent, 100.0);
     }
 
     #[test]
@@ -1746,64 +1704,12 @@ mod tests {
     }
 
     #[test]
-    fn parses_gemini_ultra_weekly_only_with_and_without_merged_argon() {
-        let ultra_with_3p = serde_json::json!({
-            "status": "SUCCESS",
-            "command": {
-                "name": "usage",
-                "data": {
-                    "groups": [
-                        {
-                            "name": "Gemini Models",
-                            "buckets": [
-                                {
-                                    "id": "gemini-weekly",
-                                    "window": "weekly",
-                                    "remaining_fraction": 0.91,
-                                    "reset_time": "2026-11-29T03:05:47Z"
-                                }
-                            ]
-                        },
-                        {
-                            "name": "Claude and GPT models",
-                            "buckets": [
-                                {
-                                    "id": "3p-weekly",
-                                    "window": "weekly",
-                                    "remaining_fraction": 0.56,
-                                    "reset_time": "2026-11-26T08:32:28Z"
-                                }
-                            ]
-                        }
-                    ]
-                }
-            }
-        });
-        let parsed = parse_quota_summary(&ultra_with_3p).expect("Ultra weekly-only should parse");
-        assert!(parsed.short_window.is_none());
-        assert_eq!(parsed.weekly_window.as_ref().unwrap().remaining_percent, 91.0);
-        assert_eq!(parsed.extra_pools.len(), 1);
-        assert_eq!(parsed.extra_pools[0].id, "antigravity_3p");
-        assert!(parsed.extra_pools[0].short_window.is_none());
-        assert!(
-            (parsed.extra_pools[0]
-                .weekly_window
-                .as_ref()
-                .unwrap()
-                .remaining_percent
-                - 56.0)
-                .abs()
-                < 0.01
-        );
-        let snap = snapshot_from_parsed(parsed, Some("ULTRA".into()));
-        assert_eq!(snap.status, "ok");
-        assert!(snap.has_any_window());
-
-        let ultra_merged_argon = serde_json::json!({
+    fn parses_gemini_free_weekly_only_and_ultra_dual_window() {
+        let free_weekly_only = serde_json::json!({
             "response": {
                 "groups": [
                     {
-                        "displayName": "Gemini Models (incl. Argon)",
+                        "displayName": "Gemini Models",
                         "buckets": [
                             {
                                 "bucketId": "gemini-weekly",
@@ -1816,14 +1722,87 @@ mod tests {
                 ]
             }
         });
-        let parsed_merged = parse_quota_summary(&ultra_merged_argon)
-            .expect("Ultra merged Argon group should map to primary Gemini pool");
-        assert!(parsed_merged.short_window.is_none());
-        assert_eq!(parsed_merged.weekly_window.as_ref().unwrap().remaining_percent, 84.0);
-        assert!(parsed_merged.extra_pools.is_empty());
-        let snap_merged = snapshot_from_parsed(parsed_merged, Some("ULTRA".into()));
-        assert_eq!(snap_merged.status, "ok");
-        assert!(snap_merged.has_any_window());
+        let parsed_free = parse_quota_summary(&free_weekly_only)
+            .expect("Free weekly-only group should parse cleanly");
+        assert!(parsed_free.short_window.is_none());
+        assert_eq!(parsed_free.weekly_window.as_ref().unwrap().remaining_percent, 84.0);
+        assert!(parsed_free.extra_pools.is_empty());
+        let snap_free = snapshot_from_parsed(parsed_free, Some("FREE".into()));
+        assert_eq!(snap_free.status, "ok");
+        assert!(snap_free.has_any_window());
+
+        let ultra_dual = serde_json::json!({
+            "status": "SUCCESS",
+            "command": {
+                "name": "usage",
+                "data": {
+                    "groups": [
+                        {
+                            "name": "Gemini Models",
+                            "buckets": [
+                                {
+                                    "id": "gemini-5h",
+                                    "window": "5h",
+                                    "remaining_fraction": 0.91,
+                                    "reset_time": "2026-11-22T18:05:47Z"
+                                },
+                                {
+                                    "id": "gemini-weekly",
+                                    "window": "weekly",
+                                    "remaining_fraction": 0.97,
+                                    "reset_time": "2026-11-29T03:05:47Z"
+                                }
+                            ]
+                        },
+                        {
+                            "name": "Claude and GPT models",
+                            "buckets": [
+                                {
+                                    "id": "3p-5h",
+                                    "window": "5h",
+                                    "remaining_fraction": 0.68,
+                                    "reset_time": "2026-11-22T18:32:28Z"
+                                },
+                                {
+                                    "id": "3p-weekly",
+                                    "window": "weekly",
+                                    "remaining_fraction": 0.84,
+                                    "reset_time": "2026-11-26T08:32:28Z"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        });
+        let parsed = parse_quota_summary(&ultra_dual).expect("Ultra dual-window should parse");
+        assert_eq!(parsed.short_window.as_ref().unwrap().remaining_percent, 91.0);
+        assert_eq!(parsed.weekly_window.as_ref().unwrap().remaining_percent, 97.0);
+        assert_eq!(parsed.extra_pools.len(), 1);
+        assert_eq!(parsed.extra_pools[0].id, "antigravity_3p");
+        assert!(
+            (parsed.extra_pools[0]
+                .short_window
+                .as_ref()
+                .unwrap()
+                .remaining_percent
+                - 68.0)
+                .abs()
+                < 0.01
+        );
+        assert!(
+            (parsed.extra_pools[0]
+                .weekly_window
+                .as_ref()
+                .unwrap()
+                .remaining_percent
+                - 84.0)
+                .abs()
+                < 0.01
+        );
+        let snap = snapshot_from_parsed(parsed, Some("ULTRA".into()));
+        assert_eq!(snap.status, "ok");
+        assert!(snap.has_any_window());
     }
 
     #[test]

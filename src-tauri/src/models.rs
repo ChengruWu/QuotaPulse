@@ -113,12 +113,7 @@ pub fn is_codex_tray_provider(value: &str) -> bool {
 pub fn is_antigravity_tray_provider(value: &str) -> bool {
     matches!(
         value,
-        "gemini"
-            | "gemini_weekly"
-            | "antigravity_3p"
-            | "antigravity_3p_weekly"
-            | "gemini_argon_weekly"
-            | "gemini_argon"
+        "gemini" | "gemini_weekly" | "antigravity_3p" | "antigravity_3p_weekly"
     )
 }
 
@@ -129,9 +124,7 @@ pub fn normalize_tray_provider(value: &str) -> String {
         | "gemini"
         | "gemini_weekly"
         | "antigravity_3p"
-        | "antigravity_3p_weekly"
-        | "gemini_argon_weekly" => value.into(),
-        "gemini_argon" => "gemini_argon_weekly".into(),
+        | "antigravity_3p_weekly" => value.into(),
         _ => default_tray_provider(),
     }
 }
@@ -207,13 +200,20 @@ mod tests {
         let codex_only = WidgetPreferences {
             show_codex: true,
             show_antigravity: false,
-            tray_provider: "gemini_argon_weekly".into(),
+            tray_provider: "antigravity_3p_weekly".into(),
             pinned_provider: Some("gemini".into()),
             ..WidgetPreferences::default()
         }
         .normalized();
         assert_eq!(codex_only.tray_provider, "codex");
         assert_eq!(codex_only.pinned_provider, None);
+
+        let unknown_source = WidgetPreferences {
+            tray_provider: "legacy_removed_pool".into(),
+            ..WidgetPreferences::default()
+        }
+        .normalized();
+        assert_eq!(unknown_source.tray_provider, "codex");
 
         let antigravity_only = WidgetPreferences {
             show_codex: false,

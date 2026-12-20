@@ -131,9 +131,6 @@ function resolveEffectiveTrayProvider(
     const pool3p = snapshot.extraPools?.find((pool) => pool.id === "antigravity_3p");
     if (pool3p?.shortWindow) return "antigravity_3p";
     if (pool3p?.weeklyWindow) return "antigravity_3p_weekly";
-    if (snapshot.extraPools?.some((pool) => pool.id === "gemini_argon" && pool.weeklyWindow)) {
-      return "gemini_argon_weekly";
-    }
     return "gemini";
   };
 
@@ -162,12 +159,6 @@ function resolveEffectiveTrayProvider(
     }
     return geminiDefault(gemini);
   }
-  if (normalized === "gemini_argon_weekly" && geminiUsable && gemini) {
-    if (gemini.extraPools?.some((item) => item.id === "gemini_argon" && item.weeklyWindow)) {
-      return "gemini_argon_weekly";
-    }
-    return geminiDefault(gemini);
-  }
   return normalized;
 }
 
@@ -182,7 +173,7 @@ function resolveTraySelection(
   primaryWindow: UsageWindow | null;
   secondaryWindow: UsageWindow | null;
   windowKind: "short" | "weekly";
-  themeKey: "codex" | "gemini" | "antigravity_3p" | "gemini_argon";
+  themeKey: "codex" | "gemini" | "antigravity_3p";
   tag: string;
   resetCredits: number | null;
 } {
@@ -249,19 +240,6 @@ function resolveTraySelection(
       windowKind: "weekly",
       themeKey: "antigravity_3p",
       tag: "3P·W",
-      resetCredits: null,
-    };
-  }
-  if (effectiveTray === "gemini_argon_weekly") {
-    const pool = gemini?.extraPools?.find((item) => item.id === "gemini_argon") ?? null;
-    return {
-      effectiveTray,
-      snapshot: gemini,
-      primaryWindow: pool?.weeklyWindow ?? null,
-      secondaryWindow: null,
-      windowKind: "weekly",
-      themeKey: "gemini_argon",
-      tag: "ARGON",
       resetCredits: null,
     };
   }
@@ -358,9 +336,7 @@ function SubPoolTile({
   const weeklyTarget: TrayProviderId | undefined =
     pool.id === "antigravity_3p" && pool.weeklyWindow !== null
       ? "antigravity_3p_weekly"
-      : pool.id === "gemini_argon" && pool.weeklyWindow !== null
-        ? "gemini_argon_weekly"
-        : undefined;
+      : undefined;
   const canPinTray = Boolean(shortTarget || weeklyTarget);
   const isTrayActive = Boolean(
     (shortTarget && trayProvider === shortTarget)
@@ -986,12 +962,12 @@ export const QuotaOrb = memo(function QuotaOrb({
 
   const badgeText = isCodex
     ? (selection.resetCredits === null ? "?" : selection.resetCredits > 99 ? "99+" : String(selection.resetCredits))
-    : selection.themeKey === "gemini_argon" || (selection.windowKind === "weekly" && secondary === null)
+    : selection.windowKind === "weekly" && secondary === null
       ? t.trayWeeklyPill
       : (secondary === null ? "?" : `${secondary}`);
   const badgeAria = isCodex
     ? (selection.resetCredits === null ? t.resetCreditUnknown : t.resetCredits(selection.resetCredits))
-    : selection.themeKey === "gemini_argon" || (selection.windowKind === "weekly" && secondary === null)
+    : selection.windowKind === "weekly" && secondary === null
       ? t.weeklyLabel
       : selection.windowKind === "short"
         ? (secondary === null ? t.weeklyUnavailable : t.weeklyAvailableLabel(secondary))

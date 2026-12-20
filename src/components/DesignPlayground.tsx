@@ -45,17 +45,25 @@ const codexProWeeklyPreview: ProviderSnapshot = {
   weeklyWindow: { remainingPercent: 82, resetsAt: new Date(Date.now() + 4.3 * 86_400_000).toISOString(), windowSeconds: 604_800 },
 };
 
-const geminiUltraWeeklyPreview: ProviderSnapshot = {
+const geminiFreeWeeklyPreview: ProviderSnapshot = {
   ...geminiPreview,
-  plan: "ULTRA",
+  plan: "FREE",
   shortWindow: null,
   weeklyWindow: { remainingPercent: 91, resetsAt: new Date(Date.now() + 5.6 * 86_400_000).toISOString(), windowSeconds: 604_800 },
+  extraPools: [],
+};
+
+const geminiUltraDualPreview: ProviderSnapshot = {
+  ...geminiPreview,
+  plan: "ULTRA",
+  shortWindow: { remainingPercent: 91, resetsAt: new Date(Date.now() + 195 * 60_000).toISOString(), windowSeconds: 18_000 },
+  weeklyWindow: { remainingPercent: 97, resetsAt: new Date(Date.now() + 5.6 * 86_400_000).toISOString(), windowSeconds: 604_800 },
   extraPools: [
     {
       id: "antigravity_3p",
       displayName: "Claude & GPT",
-      shortWindow: null,
-      weeklyWindow: { remainingPercent: 56, resetsAt: new Date(Date.now() + 5.6 * 86_400_000).toISOString(), windowSeconds: 604_800 },
+      shortWindow: { remainingPercent: 68, resetsAt: new Date(Date.now() + 214 * 60_000).toISOString(), windowSeconds: 18_000 },
+      weeklyWindow: { remainingPercent: 84, resetsAt: new Date(Date.now() + 5.6 * 86_400_000).toISOString(), windowSeconds: 604_800 },
     },
   ],
 };
@@ -75,6 +83,7 @@ type PreviewMode =
   | "caution"
   | "critical"
   | "weekly-only"
+  | "mixed"
   | "gemini-signed-out"
   | "codex-stale"
   | "orb-codex"
@@ -85,7 +94,8 @@ const previewModes: Array<{ value: PreviewMode; label: string }> = [
   { value: "healthy", label: "Healthy Dual" },
   { value: "caution", label: "Caution" },
   { value: "critical", label: "Critical" },
-  { value: "weekly-only", label: "Pro / Ultra (Weekly)" },
+  { value: "weekly-only", label: "Codex Pro / Gemini Free (Weekly)" },
+  { value: "mixed", label: "Mixed (Codex Pro + Gemini Ultra)" },
   { value: "gemini-signed-out", label: "Gemini Signed Out" },
   { value: "codex-stale", label: "Codex Stale" },
   { value: "orb-codex", label: "Orb · GPT" },
@@ -110,6 +120,7 @@ function initialPreviewMode(): PreviewMode {
     || mode === "caution"
     || mode === "critical"
     || mode === "weekly-only"
+    || mode === "mixed"
     || mode === "gemini-signed-out"
     || mode === "codex-stale"
     || mode === "orb-codex"
@@ -139,7 +150,10 @@ function makePreviewSnapshots(mode: PreviewMode): ProviderSnapshot[] {
     ];
   }
   if (mode === "weekly-only") {
-    return [codexProWeeklyPreview, geminiUltraWeeklyPreview];
+    return [codexProWeeklyPreview, geminiFreeWeeklyPreview];
+  }
+  if (mode === "mixed") {
+    return [codexProWeeklyPreview, geminiUltraDualPreview];
   }
   if (mode === "gemini-signed-out") {
     return [
@@ -292,6 +306,29 @@ export function DesignPlayground() {
             <QuotaCard
               snapshots={makePreviewSnapshots("weekly-only")}
               preferences={{ ...previewPreferences, trayProvider: "codex_weekly" }}
+              onSelectTrayProvider={() => {}}
+              onToggleService={() => {}}
+              onLock={() => {}}
+              onLanguage={() => {}}
+              onDrag={() => {}}
+              onHover={() => {}}
+              onRefresh={() => {}}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    if (shotKind === "mixed") {
+      return (
+        <div
+          className="screenshot-stage"
+          style={darkBackground ? { ...style, background: "#121315" } : style}
+        >
+          <div className="design-card-frame">
+            <QuotaCard
+              snapshots={makePreviewSnapshots("mixed")}
+              preferences={{ ...previewPreferences, trayProvider: params.get("tray") ? normalizeTrayProvider(params.get("tray")) : "codex_weekly" }}
               onSelectTrayProvider={() => {}}
               onToggleService={() => {}}
               onLock={() => {}}

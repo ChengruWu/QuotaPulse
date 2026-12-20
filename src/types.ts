@@ -5,8 +5,7 @@ export type TrayProviderId =
   | "gemini"
   | "gemini_weekly"
   | "antigravity_3p"
-  | "antigravity_3p_weekly"
-  | "gemini_argon_weekly";
+  | "antigravity_3p_weekly";
 export type SnapshotStatus = "ok" | "stale" | "loading" | "unavailable" | "signed_out";
 export type Language = "zh-CN" | "en";
 

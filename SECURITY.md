@@ -2,7 +2,7 @@
 
 ## Supported Use
 
-QuotaPulse is a Windows-only local desktop utility that reads Codex (GPT) and Antigravity (Gemini, Claude & GPT, Gemini 4 Argon) quotas using your existing local login states.
+QuotaPulse is a Windows-only local desktop utility that reads Codex (GPT) and Antigravity (Gemini, Claude & GPT) quotas using your existing local login states.
 
 ## Reporting Issues
 
