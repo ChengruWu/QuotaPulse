@@ -100,6 +100,10 @@ QuotaPulse 启动后默认驻留在 Windows 系统托盘中：
 
 ## 腹灵 CMK75 键盘小屏同步
 
+<div align="center">
+<img src="docs/images/cmk75-screen-zh.png" alt="QuotaPulse 腹灵 CMK75 240x135 键盘小屏真实渲染预览（涵盖 Codex、Gemini、Claude & GPT 与 Argon）" width="88%" />
+</div>
+
 本分支内置 Windows 原生 USB HID 屏幕推送能力，适配 **腹灵 CMK75**（`VID 0x3151`、`PID 0x4015`、`UsagePage 0xFFFF`、`Usage 0x0002`，并校验 `DeviceID == 3411`）：
 
 - **有线 USB 直连**：通过 CMK75 厂商 HID 协议（`0xA5` 握手 + 1158 个 `0x25` 列主序 RGB565 数据包）写入屏幕；发送前先检测设备连接与冲突，未插线或无线模式下不会白跑渲染。

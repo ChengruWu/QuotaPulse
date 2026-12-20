@@ -2145,10 +2145,14 @@ mod tests {
         let snaps = sample_snapshots();
 
         let cases = [
-            ("rust-gemini-43.bmp", "gemini", "zh-CN"),
             ("rust-codex-74.bmp", "codex", "zh-CN"),
-            ("rust-3p-7-en.bmp", "antigravity_3p", "en"),
+            ("rust-gemini-43.bmp", "gemini", "zh-CN"),
+            ("rust-3p-7.bmp", "antigravity_3p", "zh-CN"),
             ("rust-argon-100.bmp", "gemini_argon_weekly", "zh-CN"),
+            ("rust-codex-74-en.bmp", "codex", "en"),
+            ("rust-gemini-43-en.bmp", "gemini", "en"),
+            ("rust-3p-7-en.bmp", "antigravity_3p", "en"),
+            ("rust-argon-100-en.bmp", "gemini_argon_weekly", "en"),
         ];
 
         for (name, provider, lang) in cases {

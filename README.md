@@ -100,6 +100,10 @@ QuotaPulse starts hidden in the Windows system tray:
 
 ## FL-ESPORTS CMK75 Keyboard LCD Sync
 
+<div align="center">
+<img src="docs/images/cmk75-screen.png" alt="QuotaPulse CMK75 240x135 keyboard LCD render preview across Codex, Gemini, Claude & GPT, and Argon" width="88%" />
+</div>
+
 This edition adds native Windows USB HID screen synchronization for the **FL-ESPORTS CMK75** (`VID 0x3151`, `PID 0x4015`, `UsagePage 0xFFFF`, `Usage 0x0002`, verified `DeviceID 3411`):
 
 - **Wired USB connection**: Uses the CMK75 wired vendor HID upload protocol (`0xA5` handshake + 1158 `0x25` RGB565 column-major packets) and checks HID availability before rendering so unplugged/wireless sessions incur minimal overhead.
