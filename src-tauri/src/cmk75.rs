@@ -198,27 +198,6 @@ fn select_card_source<'a>(
                 secondary: pool.and_then(|item| item.short_window.as_ref()),
             }
         }
-        "gemini_argon_weekly" | "gemini_argon" => {
-            let pool = gemini.and_then(|item| {
-                item.extra_pools
-                    .iter()
-                    .find(|pool| pool.id == "gemini_argon")
-            });
-            SelectedCardSource {
-                brand: TrayBrand::GeminiArgon,
-                badge: "ARGON · WK",
-                login_app: "Antigravity",
-                snapshot: gemini,
-                primary: pool.and_then(|item| item.weekly_window.as_ref()),
-                secondary_label_zh: "Gemini",
-                secondary_label_en: "Gemini",
-                secondary: gemini.and_then(|item| {
-                    item.short_window
-                        .as_ref()
-                        .or(item.weekly_window.as_ref())
-                }),
-            }
-        }
         _ => SelectedCardSource {
             brand: TrayBrand::Codex,
             badge: "CODEX · 5H",
@@ -408,7 +387,6 @@ fn brand_accent(brand: TrayBrand) -> [u8; 3] {
         TrayBrand::Codex => [0xFF, 0x7D, 0x62],
         TrayBrand::Gemini => [0x4B, 0x7B, 0xF5],
         TrayBrand::Antigravity3p => [0xA7, 0x8B, 0xFA],
-        TrayBrand::GeminiArgon => [0x26, 0xB5, 0xC8],
     }
 }
 
@@ -1905,20 +1883,12 @@ mod tests {
                 plan: Some("PRO".into()),
                 short_window: Some(window(43.4, Some("2026-12-20T17:15:00Z"), 18_000)),
                 weekly_window: Some(window(88.0, Some("2026-12-26T00:00:00Z"), 604_800)),
-                extra_pools: vec![
-                    QuotaPool {
-                        id: "antigravity_3p".into(),
-                        display_name: "Claude & GPT".into(),
-                        short_window: Some(window(7.0, Some("2026-12-20T12:24:00Z"), 18_000)),
-                        weekly_window: Some(window(55.0, Some("2026-12-25T00:00:00Z"), 604_800)),
-                    },
-                    QuotaPool {
-                        id: "gemini_argon".into(),
-                        display_name: "Gemini 4 Argon".into(),
-                        short_window: None,
-                        weekly_window: Some(window(100.0, Some("2026-12-27T00:00:00Z"), 604_800)),
-                    },
-                ],
+                extra_pools: vec![QuotaPool {
+                    id: "antigravity_3p".into(),
+                    display_name: "Claude & GPT".into(),
+                    short_window: Some(window(7.0, Some("2026-12-20T12:24:00Z"), 18_000)),
+                    weekly_window: Some(window(55.0, Some("2026-12-25T00:00:00Z"), 604_800)),
+                }],
                 reset_credits: None,
                 reset_credit_expires_at: Vec::new(),
                 updated_at: "2026-12-20T12:00:00Z".into(),
@@ -2025,17 +1995,17 @@ mod tests {
         assert_eq!(pool_3p.reset_value, "20:24");
         assert_eq!(pool_3p.core.secondary_line, "WK 55%");
 
-        let argon_prefs = WidgetPreferences {
-            tray_provider: "gemini_argon_weekly".into(),
+        let gemini_weekly_prefs = WidgetPreferences {
+            tray_provider: "gemini_weekly".into(),
             language: "zh-CN".into(),
             ..WidgetPreferences::default()
         };
-        let argon = build_card_model_in_tz(&snaps, &argon_prefs, now);
-        assert_eq!(argon.core.brand_badge, "ARGON · WK");
-        assert_eq!(argon.core.percent, Some(100));
-        assert_eq!(argon.core.tier, CardTier::Healthy);
-        assert_eq!(argon.reset_value, "12/27 08:00");
-        assert_eq!(argon.core.secondary_line, "Gemini 43%");
+        let gemini_weekly = build_card_model_in_tz(&snaps, &gemini_weekly_prefs, now);
+        assert_eq!(gemini_weekly.core.brand_badge, "GEMINI · WK");
+        assert_eq!(gemini_weekly.core.percent, Some(88));
+        assert_eq!(gemini_weekly.core.tier, CardTier::Healthy);
+        assert_eq!(gemini_weekly.reset_value, "12/26 08:00");
+        assert_eq!(gemini_weekly.core.secondary_line, "5h额度 43%");
 
         let signed_out = vec![ProviderSnapshot::failure_for(
             "gemini",
@@ -2221,11 +2191,11 @@ mod tests {
             ("rust-codex-74.bmp", "codex", "zh-CN"),
             ("rust-gemini-43.bmp", "gemini", "zh-CN"),
             ("rust-3p-7.bmp", "antigravity_3p", "zh-CN"),
-            ("rust-argon-100.bmp", "gemini_argon_weekly", "zh-CN"),
+            ("rust-gemini-wk-88.bmp", "gemini_weekly", "zh-CN"),
             ("rust-codex-74-en.bmp", "codex", "en"),
             ("rust-gemini-43-en.bmp", "gemini", "en"),
             ("rust-3p-7-en.bmp", "antigravity_3p", "en"),
-            ("rust-argon-100-en.bmp", "gemini_argon_weekly", "en"),
+            ("rust-gemini-wk-88-en.bmp", "gemini_weekly", "en"),
         ];
 
         for (name, provider, lang) in cases {

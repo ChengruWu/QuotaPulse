@@ -15,7 +15,7 @@ QuotaPulse stores only UI preferences in `%APPDATA%\app.quotafloat.desktop\prefe
 - locked (click-through) state
 - always-on-top state
 - language (`zh-CN` or `en`)
-- selected tray quota source (`codex`, `codex_weekly`, `gemini`, `gemini_weekly`, `antigravity_3p`, `antigravity_3p_weekly`, or `gemini_argon_weekly`)
+- selected tray quota source (`codex`, `codex_weekly`, `gemini`, `gemini_weekly`, `antigravity_3p`, or `antigravity_3p_weekly`)
 - service visibility toggles (`showCodex` and `showAntigravity`, at least one always enabled)
 - CMK75 keyboard screen settings (`cmk75Enabled`, `cmk75Layer` `1`–`5`, and `cmk75SyncMode` `"low"` or `"realtime"`)
 - legacy rotation/pin fields for backward compatibility with Quota Float v0.1.x

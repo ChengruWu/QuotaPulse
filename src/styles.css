@@ -686,11 +686,6 @@ button { font: inherit; }
   --glow: #f8ebd8;
   --warm: #f2be9f;
 }
-.quota-orb--gemini_argon.quota-card--healthy {
-  --cool: #9de1eb;
-  --glow: #daf6f8;
-  --warm: #c7bcfb;
-}
 .quota-orb--idle {
   opacity: .72;
   background: rgba(237,243,248,.68);

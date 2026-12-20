@@ -191,7 +191,6 @@ public static class Cmk75ScreenTool
         string s = (source ?? "").ToUpperInvariant();
         if (s.Contains("CODEX") || s.Contains("GPT")) return Color.FromArgb(0xFF, 0x7D, 0x62);
         if (s.Contains("3P") || s.Contains("CLAUDE")) return Color.FromArgb(0xA7, 0x8B, 0xFA);
-        if (s.Contains("ARGON")) return Color.FromArgb(0x26, 0xB5, 0xC8);
         return Color.FromArgb(0x4B, 0x7B, 0xF5); // Gemini default
     }
 

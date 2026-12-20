@@ -4,10 +4,10 @@
 
 # QuotaPulse (CMK75 Edition)
 
-Windows-only system tray monitor, floating desktop widget, and **FL-ESPORTS CMK75 keyboard LCD (`240 × 135`)** sync tool for **Codex (GPT)** and **Antigravity (Gemini Models, Claude & GPT, Gemini 4 Argon)** — use **either service independently** or monitor **both together** at a glance.
+Windows-only system tray monitor, floating desktop widget, and **FL-ESPORTS CMK75 keyboard LCD (`240 × 135`)** sync tool for **Codex (GPT)** and **Antigravity (Gemini Models, Claude & GPT)** — use **either service independently** or monitor **both together** at a glance.
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D4?style=flat-square&logo=windows)](https://github.com/ChengruWu/QuotaPulse/releases)
-[![Version](https://img.shields.io/badge/Version-cmk75--v0.2.1-4F7DF6?style=flat-square)](https://github.com/ChengruWu/QuotaPulse/releases)
+[![Version](https://img.shields.io/badge/Version-cmk75--v0.2.2-4F7DF6?style=flat-square)](https://github.com/ChengruWu/QuotaPulse/releases)
 [![Stack](https://img.shields.io/badge/Built%20with-Tauri%202%20%C2%B7%20React%20%C2%B7%20Rust-24C8DB?style=flat-square)](#development--release)
 [![License](https://img.shields.io/badge/License-MIT-22C55E?style=flat-square)](LICENSE)
 
@@ -17,7 +17,7 @@ Windows-only system tray monitor, floating desktop widget, and **FL-ESPORTS CMK7
 
 <br />
 
-<img src="docs/images/quota-states.png" alt="QuotaPulse v0.2.1 dual-service overview card health states" width="100%" />
+<img src="docs/images/quota-states.png" alt="QuotaPulse v0.2.2 dual-service overview card health states" width="100%" />
 
 </div>
 
@@ -26,9 +26,9 @@ Windows-only system tray monitor, floating desktop widget, and **FL-ESPORTS CMK7
 ## Highlights
 
 - **Use Codex only, Antigravity only, or both together**: Neither service is required to use the other. Toggle either anytime via the topbar slider menu or tray **Services / 显示服务** submenu—the popup automatically compacts to match (`360 × 240` for Codex-only, `360 × 250`–`316` for Antigravity-only, or `360 × 460` for dual-service), pauses background polling for hidden providers, and never shows missing-login warnings for services you don't use.
-- **All-in-one tier & multi-pool coverage**: Independently reads local **Codex Desktop (GPT)** and **Antigravity** (`Gemini Models` 5h/weekly — including Gemini 4 Neon/Carbon/Argon/Hydrogen — and `Claude & GPT` 5h/weekly, plus legacy `Gemini 4 Argon` weekly when returned) quotas with full fault isolation. Dual-window plans (such as **Codex Plus** and **Gemini Pro**) show both 5h and Weekly windows, while weekly-only tiers (such as **Codex Pro** and **Gemini Ultra**) automatically adapt to a clean Weekly-only layout.
-- **7 selectable taskbar quota sources (5h & Weekly)**: Displays the live remaining percentage directly on the Windows system tray icon (`32 × 32`, with provider-tinted gradients, health-colored borders, and a two-line multi-pool tooltip). Switch anytime between **Codex (GPT)** (`5h` / `Weekly`), **Gemini** (`5h` / `Weekly`), **Claude & GPT** (`5h` / `Weekly`), and **Gemini 4 Argon** (`Weekly`) from the card pills or tray right-click menu.
-- **Multi-source draggable floating orb (`100 × 100`)**: Toggle **Floating widget / 桌面悬浮窗** from the tray menu to float a translucent draggable orb that tracks your active tray quota source (`GPT`, `GPT·W`, `GEM`, `GEM·W`, `3P`, `3P·W`, `ARGON`), shows a corner badge (Codex reset credits or secondary window), expands smoothly on hover while anchoring to screen edges, and supports always-on-top and click-through lock.
+- **All-in-one tier & multi-pool coverage**: Independently reads local **Codex Desktop (GPT)** and **Antigravity** (`Gemini Models` 5h/weekly — including Gemini Neon/Carbon/Helium/Hydrogen — and `Claude & GPT` 5h/weekly) quotas with full fault isolation. Dual-window plans (such as **Codex Plus**, **Gemini Pro**, and **Gemini Ultra**) show both 5h and Weekly windows, while weekly-only tiers (such as **Codex Pro** and **Gemini Free / AI Plus**) automatically adapt to a clean Weekly-only layout.
+- **6 selectable taskbar quota sources (5h & Weekly)**: Displays the live remaining percentage directly on the Windows system tray icon (`32 × 32`, with provider-tinted gradients, health-colored borders, and a two-line multi-pool tooltip). Switch anytime between **Codex (GPT)** (`5h` / `Weekly`), **Gemini** (`5h` / `Weekly`), and **Claude & GPT** (`5h` / `Weekly`) from the card pills or tray right-click menu.
+- **Multi-source draggable floating orb (`100 × 100`)**: Toggle **Floating widget / 桌面悬浮窗** from the tray menu to float a translucent draggable orb that tracks your active tray quota source (`GPT`, `GPT·W`, `GEM`, `GEM·W`, `3P`, `3P·W`), shows a corner badge (Codex reset credits or secondary window), expands smoothly on hover while anchoring to screen edges, and supports always-on-top and click-through lock.
 - **Honest health & status indicators**: Healthy (`>= 50%`), caution (`10%–49%`), and critical (`< 10%`) color themes, plus clear stale, signed-out (with one-click **Open Antigravity**), and unavailable states—never fabricates or estimates percentages.
 - **Built-in bilingual UI & signed auto-updates**: One-click Chinese (`zh-CN`) / English (`en`) switch inside the overview card or tray menu, atomic preference persistence (`.json.bak` backup), and signed Windows NSIS auto-updates via the isolated `cmk75-latest` channel (checked on startup and every 6 hours).
 - **FL-ESPORTS CMK75 keyboard LCD (`240 × 135`) sync**: Renders the active tray quota source (health color theme, hero percentage, local reset time, secondary window, and progress bar) and pushes it to a wired CMK75 over Windows USB HID with low-frequency flash-wear protection, `DeviceID 3411` verification, and `rhythm_service.exe` contention detection.
@@ -38,30 +38,30 @@ Windows-only system tray monitor, floating desktop widget, and **FL-ESPORTS CMK7
 ### Independent Single-Service Mode (GPT Only / Gemini Only)
 
 <div align="center">
-<img src="docs/images/quota-single-service.png" alt="QuotaPulse v0.2.1 single-service GPT only and Gemini only overview cards" width="82%" />
+<img src="docs/images/quota-single-service.png" alt="QuotaPulse v0.2.2 single-service GPT only and Gemini only overview cards" width="82%" />
 </div>
 
 Don't use both services? Hide either one anytime via the topbar slider popover or the tray **Services / 显示服务** submenu. The popup automatically compacts to match the active service (`360 × 240` for **Codex / GPT only**, `360 × 316` for **Antigravity / Gemini only** with sub-pools, or `360 × 250` without sub-pools) and pauses background polling for the hidden provider.
 
-| Weekly-Only Tiers (`Codex Pro` & `Gemini Ultra`) | Codex Reset Credits & Expiration Details |
+| Weekly-Only Tiers (`Codex Pro` & `Gemini Free`) | Codex Reset Credits & Expiration Details |
 | :---: | :---: |
-| <img src="docs/images/quota-weekly-only.png" alt="QuotaPulse v0.2.1 Codex Pro and Gemini Ultra weekly-only overview card" width="320" /> | <img src="docs/images/quota-reset-expiration.png" alt="QuotaPulse v0.2.1 Codex reset credits expiration popover" width="320" /> |
-| Weekly-only subscriptions automatically promote the weekly window to the primary view, hide unavailable `5h` pills, and track weekly quotas cleanly (`GPT·W` / `GEM·W` / `3P·W`). | Read-only display of available Codex reset credits and exact expiration timestamps in a lightweight popover. |
+| <img src="docs/images/quota-weekly-only.png" alt="QuotaPulse v0.2.2 Codex Pro and Gemini Free weekly-only overview card" width="320" /> | <img src="docs/images/quota-reset-expiration.png" alt="QuotaPulse v0.2.2 Codex reset credits expiration popover" width="320" /> |
+| Weekly-only subscriptions automatically promote the weekly window to the primary view, hide unavailable `5h` pills, and track weekly quotas cleanly (`GPT·W` / `GEM·W`). | Read-only display of available Codex reset credits and exact expiration timestamps in a lightweight popover. |
 
 ### Multi-Source Floating Orb (`100 × 100`)
 
 <div align="center">
-<img src="docs/images/quota-orb.png" alt="QuotaPulse v0.2.1 multi-source floating orbs" width="520" />
+<img src="docs/images/quota-orb.png" alt="QuotaPulse v0.2.2 multi-source floating orbs" width="520" />
 </div>
 
-Tracks your active tray source (`GPT`, `GPT·W`, `GEM`, `GEM·W`, `3P`, `3P·W`, `ARGON`), shows a corner badge (reset credits or secondary window), and expands smoothly on hover.
+Tracks your active tray source (`GPT`, `GPT·W`, `GEM`, `GEM·W`, `3P`, `3P·W`), shows a corner badge (reset credits or secondary window), and expands smoothly on hover.
 
 ### Live Windows System Tray & Taskbar Popup
 
-| Dual 5h + Weekly Mode (Codex Plus + Gemini Pro, Tray Tracking Gemini `5h` `93%`) | Mixed-Tier Mode (`Codex Plus` 5h/Weekly + `Gemini Ultra` Weekly-Only, Tray `74%`) |
+| Dual 5h + Weekly Mode (Codex Plus + Gemini Pro, Tray Tracking Gemini `5h` `93%`) | Mixed-Tier Mode (`Codex Pro` Weekly-Only + `Gemini Ultra` 5h/Weekly, Tray `82%`) |
 | :---: | :---: |
-| <img src="docs/images/quota-tray.png" alt="QuotaPulse live Windows 11 system tray icon (93%) and anchored Chinese dual-service popup preview" width="320" /> | <img src="docs/images/quota-tray-mixed.png" alt="QuotaPulse live Windows 11 system tray icon and English mixed-tier Codex Plus plus Gemini Ultra popup preview" width="320" /> |
-| Renders the active pool's remaining percentage (`93%`) directly on the Windows 11 taskbar tray icon (`32 × 32`) and pops up the overview card right above it on click. | Automatically adapts when one provider has dual `5h` + `Weekly` windows (`Codex Plus`) and the other uses a weekly-only tier (`Gemini Ultra`). |
+| <img src="docs/images/quota-tray.png" alt="QuotaPulse live Windows 11 system tray icon (93%) and anchored Chinese dual-service popup preview" width="320" /> | <img src="docs/images/quota-tray-mixed.png" alt="QuotaPulse live Windows 11 system tray icon (82%) and English mixed-tier Codex Pro plus Gemini Ultra popup preview" width="320" /> |
+| Renders the active pool's remaining percentage (`93%`) directly on the Windows 11 taskbar tray icon (`32 × 32`) and pops up the overview card right above it on click. | Automatically adapts when one provider uses a weekly-only tier (`Codex Pro`) and the other has dual `5h` + `Weekly` windows (`Gemini Ultra`). |
 
 ### Health State Legend
 
@@ -79,7 +79,7 @@ QuotaPulse reads existing local login states on your Windows PC and sends read-o
 | Provider | Local Source | Polling Cadence | Behavior & Fallback |
 | --- | --- | --- | --- |
 | **Codex (GPT)** | `%CODEX_HOME%\auth.json` or `%USERPROFILE%\.codex\auth.json` | Every **10s** | Read-only HTTPS requests to ChatGPT usage & reset-credits endpoints. |
-| **Antigravity** (`Gemini Models`, `Claude & GPT`, `Gemini 4 Argon`) | Silent pre-flight check (`AGY_CLI_CDE_AUTH_ACTION=check`) + `agy.exe --log-file %TEMP%\quotapulse-agy-poll.log --output-format json --print-timeout 15s -p "/usage"` (`AGY_CLI_DISABLE_AUTO_UPDATE=true`, `AGY_CLI_NONINTERACTIVE_HEADLESS=1`); supports one-click in-app **Sign in** (`AGY_CLI_CDE_AUTH_ACTION=login`) | Every **60s** (or immediately on manual refresh) | Auto-detected in `%USERPROFILE%\.gemini\bin\agy.exe`, standard Antigravity install folders, `PATH`, or `ANTIGRAVITY_CLI_PATH`. Signed-out polls stop silently without opening browser tabs; clicking **Sign in** completes browser loopback OAuth via `agy.exe` without launching Antigravity App or VS Code. Falls back to strictly read-only (`SQLITE_OPEN_READ_ONLY`) reads of `%APPDATA%\Antigravity\User\globalStorage\state.vscdb` (or `Antigravity IDE` / `%USERPROFILE%\.gemini\oauth_creds.json`, customizable via `ANTIGRAVITY_AUTH_PATH`). |
+| **Antigravity** (`Gemini Models`, `Claude & GPT`) | Silent pre-flight check (`AGY_CLI_CDE_AUTH_ACTION=check`) + `agy.exe --log-file %TEMP%\quotapulse-agy-poll.log --output-format json --print-timeout 15s -p "/usage"` (`AGY_CLI_DISABLE_AUTO_UPDATE=true`, `AGY_CLI_NONINTERACTIVE_HEADLESS=1`); supports one-click in-app **Sign in** (`AGY_CLI_CDE_AUTH_ACTION=login`) | Every **60s** (or immediately on manual refresh) | Auto-detected in `%USERPROFILE%\.gemini\bin\agy.exe`, standard Antigravity install folders, `PATH`, or `ANTIGRAVITY_CLI_PATH`. Signed-out polls stop silently without opening browser tabs; clicking **Sign in** completes browser loopback OAuth via `agy.exe` without launching Antigravity App or VS Code. Falls back to strictly read-only (`SQLITE_OPEN_READ_ONLY`) reads of `%APPDATA%\Antigravity\User\globalStorage\state.vscdb` (or `Antigravity IDE` / `%USERPROFILE%\.gemini\oauth_creds.json`, customizable via `ANTIGRAVITY_AUTH_PATH`). |
 
 > Browser preview (`npm run dev`) uses mock dual-service data. Real quota reading requires the Windows Tauri desktop app and active local logins.
 
@@ -101,13 +101,13 @@ QuotaPulse starts hidden in the Windows system tray:
 ## FL-ESPORTS CMK75 Keyboard LCD Sync
 
 <div align="center">
-<img src="docs/images/cmk75-screen.png" alt="QuotaPulse CMK75 240x135 keyboard LCD render preview across Codex, Gemini, Claude & GPT, and Argon" width="88%" />
+<img src="docs/images/cmk75-screen.png" alt="QuotaPulse CMK75 240x135 keyboard LCD render preview across Codex 5h, Gemini 5h, Claude & GPT 5h, and Gemini Weekly" width="88%" />
 </div>
 
 This edition adds native Windows USB HID screen synchronization for the **FL-ESPORTS CMK75** (`VID 0x3151`, `PID 0x4015`, `UsagePage 0xFFFF`, `Usage 0x0002`, verified `DeviceID 3411`):
 
 - **Wired USB connection**: Uses the CMK75 wired vendor HID upload protocol (`0xA5` handshake + 1158 `0x25` RGB565 column-major packets) and checks HID availability before rendering so unplugged/wireless sessions incur minimal overhead.
-- **Follows your active tray source & language**: Displays the currently selected tray quota pool (`CODEX`, `GEMINI`, `CLAUDE/GPT`, or `ARGON`, `5H` or `WK`), health status badge, big percentage, local absolute reset time, secondary window, and bottom progress bar in Chinese or English.
+- **Follows your active tray source & language**: Displays the currently selected tray quota pool (`CODEX`, `GEMINI`, or `CLAUDE/GPT`, `5H` or `WK`), health status badge, big percentage, local absolute reset time, secondary window, and bottom progress bar in Chinese or English.
 - **Flash-wear protection**:
   - **Low-frequency mode (default)**: Pushes immediately on layer/source/tier/status/language changes or `>= 5%` movement; small drifts or reset-label transitions refresh at most every **30 minutes** (showing local reset clock keeps the screen accurate without frequent writes).
   - **Real-time mode**: Pushes immediately on core data changes; reset-label-only transitions throttle adaptively (`60s` when `<= 10m` left, `120s` under `60m`, `300s` otherwise).
@@ -122,8 +122,8 @@ Download the CMK75 edition installers from GitHub Releases:
 - **CMK75 releases (`cmk75-v*` Pre-releases)**: https://github.com/ChengruWu/QuotaPulse/releases
 - **Standard edition (without CMK75 sync)**: https://github.com/ChengruWu/QuotaPulse/releases/latest
 - **Recommended installers**:
-  - NSIS installer: `QuotaPulse_0.2.1_x64-setup.exe` (default for automatic updates)
-  - MSI package: `QuotaPulse_0.2.1_x64_en-US.msi`
+  - NSIS installer: `QuotaPulse_0.2.2_x64-setup.exe` (default for automatic updates)
+  - MSI package: `QuotaPulse_0.2.2_x64_en-US.msi`
 - **Mutually exclusive install & isolated updates**: The CMK75 edition shares the `app.quotafloat.desktop` identifier and `%APPDATA%\app.quotafloat.desktop\preferences.json` with standard QuotaPulse so switching editions preserves your settings. Auto-updates are strictly separated: this edition checks `releases/download/cmk75-latest/latest.json` and never cross-updates with `main`.
 
 > **SmartScreen note**: Release installers are not signed with a Windows Authenticode certificate and may trigger Windows SmartScreen warnings on first launch. Tauri auto-updater packages include cryptographic update signatures (`.sig` / `latest.json`) to verify update integrity.
@@ -171,7 +171,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
 ## Acknowledgements
 
-QuotaPulse originally started as a fork of [change-42-yhmm/quota-float](https://github.com/change-42-yhmm/quota-float) (MIT License), and has since evolved independently into a Windows-only multi-service monitor for Codex (GPT) and Antigravity (Gemini, Claude & GPT, Gemini 4 Argon). Many thanks to the original author and contributors for the foundational architecture and visual direction.
+QuotaPulse originally started as a fork of [change-42-yhmm/quota-float](https://github.com/change-42-yhmm/quota-float) (MIT License), and has since evolved independently into a Windows-only multi-service monitor for Codex (GPT) and Antigravity (Gemini, Claude & GPT). Many thanks to the original author and contributors for the foundational architecture and visual direction.
 
 ## Feedback & License
 

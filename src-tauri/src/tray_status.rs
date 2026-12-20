@@ -13,8 +13,6 @@ const GEMINI_START: [u8; 3] = [0x4B, 0x7B, 0xF5];
 const GEMINI_END: [u8; 3] = [0x8B, 0x5C, 0xF6];
 const THIRD_PARTY_START: [u8; 3] = [0x6E, 0x67, 0xE8];
 const THIRD_PARTY_END: [u8; 3] = [0xE8, 0x8D, 0x5A];
-const ARGON_START: [u8; 3] = [0x26, 0xB5, 0xC8];
-const ARGON_END: [u8; 3] = [0x7C, 0x5C, 0xF6];
 
 const STALE_MAX_AGE_SECONDS: i64 = 30 * 60;
 const MAX_TOOLTIP_CHARS: usize = 120;
@@ -24,7 +22,6 @@ pub enum TrayBrand {
     Codex,
     Gemini,
     Antigravity3p,
-    GeminiArgon,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -164,12 +161,6 @@ pub fn resolve_tray_provider(
                 "antigravity_3p".into()
             } else if pool_3p.and_then(|pool| pool.weekly_window.as_ref()).is_some() {
                 "antigravity_3p_weekly".into()
-            } else if snapshot
-                .extra_pools
-                .iter()
-                .any(|pool| pool.id == "gemini_argon" && pool.weekly_window.is_some())
-            {
-                "gemini_argon_weekly".into()
             } else {
                 "gemini".into()
             }
@@ -245,19 +236,6 @@ pub fn resolve_tray_provider(
             }
             "antigravity_3p_weekly".into()
         }
-        "gemini_argon_weekly" | "gemini_argon" => {
-            if let Some(snapshot) = gemini {
-                if snapshot
-                    .extra_pools
-                    .iter()
-                    .any(|pool| pool.id == "gemini_argon" && pool.weekly_window.is_some())
-                {
-                    return "gemini_argon_weekly".into();
-                }
-                return gemini_default(snapshot);
-            }
-            "gemini_argon_weekly".into()
-        }
         other => other.into(),
     }
 }
@@ -303,15 +281,6 @@ fn summary_line(
             now,
         ) {
             parts.push(format!("3P·W {pct}%"));
-        }
-        if let Some(pct) = window_percent_for(
-            snapshots,
-            "gemini",
-            Some("gemini_argon"),
-            TrayWindowKind::Weekly,
-            now,
-        ) {
-            parts.push(format!("Argon {pct}%"));
         }
     }
     parts.join(" | ")
@@ -404,19 +373,6 @@ fn select_target<'a>(snapshots: &'a [ProviderSnapshot], tray_provider: &str) -> 
                 item.extra_pools
                     .iter()
                     .find(|pool| pool.id == "antigravity_3p")
-                    .and_then(|pool| pool.weekly_window.as_ref())
-            }),
-        },
-        "gemini_argon_weekly" | "gemini_argon" => TrayTarget {
-            brand: TrayBrand::GeminiArgon,
-            label: "Gemini 4 Argon",
-            login_app: "Antigravity",
-            window_kind: TrayWindowKind::Weekly,
-            snapshot: gemini,
-            window: gemini.and_then(|item| {
-                item.extra_pools
-                    .iter()
-                    .find(|pool| pool.id == "gemini_argon")
                     .and_then(|pool| pool.weekly_window.as_ref())
             }),
         },
@@ -682,7 +638,6 @@ fn brand_gradient(brand: TrayBrand, x: usize, y: usize) -> [u8; 4] {
         TrayBrand::Codex => (CODEX_START, CODEX_END),
         TrayBrand::Gemini => (GEMINI_START, GEMINI_END),
         TrayBrand::Antigravity3p => (THIRD_PARTY_START, THIRD_PARTY_END),
-        TrayBrand::GeminiArgon => (ARGON_START, ARGON_END),
     };
     let diagonal = ((x + y).saturating_sub(2) as f32 / 58.0).clamp(0.0, 1.0);
     let center_mix = (1.0 - (diagonal - 0.5).abs() * 2.0) * 0.18;
@@ -847,32 +802,20 @@ mod tests {
                 resets_at: Some("2026-08-16T10:00:00Z".into()),
                 window_seconds: 604_800,
             }),
-            extra_pools: vec![
-                QuotaPool {
-                    id: "antigravity_3p".into(),
-                    display_name: "Claude & GPT".into(),
-                    short_window: Some(UsageWindow {
-                        remaining_percent: tp_pct,
-                        resets_at: Some("2026-08-09T15:52:00Z".into()),
-                        window_seconds: 18_000,
-                    }),
-                    weekly_window: Some(UsageWindow {
-                        remaining_percent: 44.0,
-                        resets_at: Some("2026-08-16T10:00:00Z".into()),
-                        window_seconds: 604_800,
-                    }),
-                },
-                QuotaPool {
-                    id: "gemini_argon".into(),
-                    display_name: "Gemini 4 Argon".into(),
-                    short_window: None,
-                    weekly_window: Some(UsageWindow {
-                        remaining_percent: 100.0,
-                        resets_at: None,
-                        window_seconds: 604_800,
-                    }),
-                },
-            ],
+            extra_pools: vec![QuotaPool {
+                id: "antigravity_3p".into(),
+                display_name: "Claude & GPT".into(),
+                short_window: Some(UsageWindow {
+                    remaining_percent: tp_pct,
+                    resets_at: Some("2026-08-09T15:52:00Z".into()),
+                    window_seconds: 18_000,
+                }),
+                weekly_window: Some(UsageWindow {
+                    remaining_percent: 44.0,
+                    resets_at: Some("2026-08-16T10:00:00Z".into()),
+                    window_seconds: 604_800,
+                }),
+            }],
             reset_credits: None,
             reset_credit_expires_at: Vec::new(),
             updated_at: updated_at.into(),
@@ -903,7 +846,7 @@ mod tests {
         assert_eq!(codex_visual.label, "74");
         assert_eq!(codex_visual.brand, TrayBrand::Codex);
         assert_eq!(codex_visual.background, HEALTHY_COLOR);
-        assert!(codex_visual.tooltip.contains("GPT 74% | Gemini 93% | 3P 0% | Argon 100%"));
+        assert!(codex_visual.tooltip.contains("GPT 74% | Gemini 93% | 3P 0%"));
 
         prefs.tray_provider = "codex_weekly".into();
         let codex_weekly = visual_for_snapshots(&snapshots, &prefs, now);
@@ -935,13 +878,6 @@ mod tests {
         assert_eq!(tp_weekly.brand, TrayBrand::Antigravity3p);
         assert_eq!(tp_weekly.background, CAUTION_COLOR);
         assert!(tp_weekly.tooltip.contains("Claude & GPT 周额度 剩余 44%"));
-
-        prefs.tray_provider = "gemini_argon_weekly".into();
-        let argon_weekly = visual_for_snapshots(&snapshots, &prefs, now);
-        assert_eq!(argon_weekly.label, "100");
-        assert_eq!(argon_weekly.brand, TrayBrand::GeminiArgon);
-        assert_eq!(argon_weekly.background, HEALTHY_COLOR);
-        assert!(argon_weekly.tooltip.contains("Gemini 4 Argon 周额度 剩余 100%"));
     }
 
     #[test]
@@ -980,7 +916,7 @@ mod tests {
     }
 
     #[test]
-    fn falls_back_to_weekly_and_available_pools_for_pro_and_ultra() {
+    fn falls_back_to_weekly_and_available_pools_for_weekly_only_tiers() {
         let now = DateTime::parse_from_rfc3339("2026-08-09T13:00:00Z")
             .unwrap()
             .with_timezone(&Utc);
@@ -993,35 +929,24 @@ mod tests {
             window_seconds: 604_800,
         });
 
-        let mut gemini_ultra = gemini_snapshot("ok", 0.0, 0.0, "2026-08-09T13:00:00Z");
-        gemini_ultra.plan = Some("ULTRA".into());
-        gemini_ultra.short_window = None;
-        gemini_ultra.weekly_window = Some(UsageWindow {
+        let mut gemini_free = gemini_snapshot("ok", 0.0, 0.0, "2026-08-09T13:00:00Z");
+        gemini_free.plan = Some("FREE".into());
+        gemini_free.short_window = None;
+        gemini_free.weekly_window = Some(UsageWindow {
             remaining_percent: 88.0,
             resets_at: Some("2026-08-16T10:00:00Z".into()),
             window_seconds: 604_800,
         });
-        gemini_ultra.extra_pools = vec![QuotaPool {
-            id: "antigravity_3p".into(),
-            display_name: "Claude & GPT".into(),
-            short_window: None,
-            weekly_window: Some(UsageWindow {
-                remaining_percent: 54.0,
-                resets_at: Some("2026-08-16T10:00:00Z".into()),
-                window_seconds: 604_800,
-            }),
-        }];
+        gemini_free.extra_pools = Vec::new();
 
-        let snapshots = vec![codex_pro, gemini_ultra];
+        let snapshots = vec![codex_pro, gemini_free];
         let mut prefs = WidgetPreferences::default();
 
         let codex_visual = visual_for_snapshots(&snapshots, &prefs, now);
         assert_eq!(codex_visual.label, "61");
         assert_eq!(codex_visual.brand, TrayBrand::Codex);
         assert!(codex_visual.tooltip.contains("Codex 周额度 剩余 61%"));
-        assert!(codex_visual
-            .tooltip
-            .contains("GPT·W 61% | Gemini·W 88% | 3P·W 54%"));
+        assert!(codex_visual.tooltip.contains("GPT·W 61% | Gemini·W 88%"));
 
         prefs.tray_provider = "gemini".into();
         let gemini_visual = visual_for_snapshots(&snapshots, &prefs, now);
@@ -1030,15 +955,9 @@ mod tests {
         assert!(gemini_visual.tooltip.contains("Gemini 周额度 剩余 88%"));
 
         prefs.tray_provider = "antigravity_3p".into();
-        let tp_visual = visual_for_snapshots(&snapshots, &prefs, now);
-        assert_eq!(tp_visual.label, "54");
-        assert_eq!(tp_visual.brand, TrayBrand::Antigravity3p);
-        assert!(tp_visual.tooltip.contains("Claude & GPT 周额度 剩余 54%"));
-
-        prefs.tray_provider = "gemini_argon_weekly".into();
-        let argon_fallback = visual_for_snapshots(&snapshots, &prefs, now);
-        assert_eq!(argon_fallback.label, "88");
-        assert_eq!(argon_fallback.brand, TrayBrand::Gemini);
+        let tp_fallback = visual_for_snapshots(&snapshots, &prefs, now);
+        assert_eq!(tp_fallback.label, "88");
+        assert_eq!(tp_fallback.brand, TrayBrand::Gemini);
         assert_eq!(
             resolve_tray_provider(&snapshots, &prefs, now, true),
             "gemini_weekly"

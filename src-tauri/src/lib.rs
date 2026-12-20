@@ -65,7 +65,6 @@ struct TrayMenuSignature {
     gemini_has_weekly: bool,
     has_3p_short: bool,
     has_3p_weekly: bool,
-    has_argon_weekly: bool,
     cmk75_enabled: bool,
     cmk75_layer: u8,
     cmk75_low_frequency: bool,
@@ -112,27 +111,21 @@ fn menu_signature_for(
         Some(snap) => (snap.short_window.is_some(), snap.weekly_window.is_some()),
         None => (true, true),
     };
-    let (gemini_has_short, gemini_has_weekly, has_3p_short, has_3p_weekly, has_argon_weekly) =
-        match gemini {
-            Some(snap) => {
-                let pool_3p = snap
-                    .extra_pools
-                    .iter()
-                    .find(|pool| pool.id == "antigravity_3p");
-                let has_argon = snap
-                    .extra_pools
-                    .iter()
-                    .any(|pool| pool.id == "gemini_argon" && pool.weekly_window.is_some());
-                (
-                    snap.short_window.is_some(),
-                    snap.weekly_window.is_some(),
-                    pool_3p.is_some_and(|pool| pool.short_window.is_some()),
-                    pool_3p.is_some_and(|pool| pool.weekly_window.is_some()),
-                    has_argon,
-                )
-            }
-            None => (true, true, true, true, true),
-        };
+    let (gemini_has_short, gemini_has_weekly, has_3p_short, has_3p_weekly) = match gemini {
+        Some(snap) => {
+            let pool_3p = snap
+                .extra_pools
+                .iter()
+                .find(|pool| pool.id == "antigravity_3p");
+            (
+                snap.short_window.is_some(),
+                snap.weekly_window.is_some(),
+                pool_3p.is_some_and(|pool| pool.short_window.is_some()),
+                pool_3p.is_some_and(|pool| pool.weekly_window.is_some()),
+            )
+        }
+        None => (true, true, true, true),
+    };
 
     TrayMenuSignature {
         show_codex: prefs.show_codex,
@@ -147,7 +140,6 @@ fn menu_signature_for(
         gemini_has_weekly,
         has_3p_short,
         has_3p_weekly,
-        has_argon_weekly,
         cmk75_enabled: prefs.cmk75_enabled,
         cmk75_layer: prefs.cmk75_layer,
         cmk75_low_frequency: prefs.cmk75_sync_mode == "low",
@@ -1173,23 +1165,10 @@ fn build_tray_menu(app: &AppHandle, sig: &TrayMenuSignature) -> tauri::Result<Me
             )
         })
         .transpose()?;
-    let tray_argon_weekly = (sig.show_antigravity && sig.has_argon_weekly)
-        .then(|| {
-            CheckMenuItem::with_id(
-                app,
-                "tray_argon_weekly",
-                "Gemini 4 Argon · Weekly / 周额度",
-                true,
-                sig.active_tray == "gemini_argon_weekly",
-                None::<&str>,
-            )
-        })
-        .transpose()?;
     let has_antigravity_items = tray_gemini.is_some()
         || tray_gemini_weekly.is_some()
         || tray_3p.is_some()
-        || tray_3p_weekly.is_some()
-        || tray_argon_weekly.is_some();
+        || tray_3p_weekly.is_some();
 
     let tray_sep = (has_codex_items && has_antigravity_items)
         .then(|| PredefinedMenuItem::separator(app))
@@ -1215,9 +1194,6 @@ fn build_tray_menu(app: &AppHandle, sig: &TrayMenuSignature) -> tauri::Result<Me
         source_items.push(item);
     }
     if let Some(item) = &tray_3p_weekly {
-        source_items.push(item);
-    }
-    if let Some(item) = &tray_argon_weekly {
         source_items.push(item);
     }
 
@@ -1456,7 +1432,6 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
             "tray_gemini_weekly" => select_tray_provider(app, "gemini_weekly"),
             "tray_3p" => select_tray_provider(app, "antigravity_3p"),
             "tray_3p_weekly" => select_tray_provider(app, "antigravity_3p_weekly"),
-            "tray_argon_weekly" => select_tray_provider(app, "gemini_argon_weekly"),
             "cmk75_toggle" => toggle_cmk75_sync(app),
             "cmk75_low_frequency" => toggle_cmk75_low_frequency(app),
             "cmk75_push_now" => push_cmk75_now(app),
@@ -1658,18 +1633,26 @@ mod tests {
         }
     }
 
-    fn gemini_ultra_snapshot(with_3p: bool) -> ProviderSnapshot {
+    fn gemini_test_snapshot(with_3p: bool) -> ProviderSnapshot {
         ProviderSnapshot {
             provider: "gemini".into(),
             display_name: "GEMINI".into(),
-            plan: Some("ULTRA".into()),
-            short_window: None,
+            plan: Some(if with_3p { "ULTRA" } else { "FREE" }.into()),
+            short_window: with_3p.then(|| UsageWindow {
+                remaining_percent: 91.0,
+                resets_at: Some("2026-11-22T05:00:00Z".into()),
+                window_seconds: 18_000,
+            }),
             weekly_window: Some(weekly_window(90.0)),
             extra_pools: if with_3p {
                 vec![QuotaPool {
                     id: "antigravity_3p".into(),
                     display_name: "Claude & GPT".into(),
-                    short_window: None,
+                    short_window: Some(UsageWindow {
+                        remaining_percent: 68.0,
+                        resets_at: Some("2026-11-22T05:00:00Z".into()),
+                        window_seconds: 18_000,
+                    }),
                     weekly_window: Some(weekly_window(55.0)),
                 }]
             } else {
@@ -1686,7 +1669,7 @@ mod tests {
     #[test]
     fn computes_adaptive_popup_height_for_single_and_dual_services() {
         let mut prefs = WidgetPreferences::default();
-        let snaps = vec![gemini_ultra_snapshot(true)];
+        let snaps = vec![gemini_test_snapshot(true)];
         assert_eq!(popup_height_for(&prefs, &snaps), POPUP_HEIGHT_DUAL);
 
         prefs.show_codex = true;
@@ -1700,7 +1683,7 @@ mod tests {
             POPUP_HEIGHT_ANTIGRAVITY_WITH_POOLS
         );
         assert_eq!(
-            popup_height_for(&prefs, &[gemini_ultra_snapshot(false)]),
+            popup_height_for(&prefs, &[gemini_test_snapshot(false)]),
             POPUP_HEIGHT_ANTIGRAVITY_COMPACT
         );
     }
@@ -1720,14 +1703,14 @@ mod tests {
             status: "ok".into(),
             message: None,
         };
-        let ultra = gemini_ultra_snapshot(true);
+        let gemini_free = gemini_test_snapshot(false);
         let prefs = WidgetPreferences {
             show_codex: false,
             show_antigravity: true,
-            tray_provider: "gemini_argon_weekly".into(),
+            tray_provider: "antigravity_3p".into(),
             ..WidgetPreferences::default()
         };
-        let sig = menu_signature_for(&prefs, &[codex_pro, ultra], true, false);
+        let sig = menu_signature_for(&prefs, &[codex_pro, gemini_free], true, false);
         assert!(!sig.show_codex);
         assert!(sig.show_antigravity);
         assert!(!sig.gemini_signed_out);
@@ -1736,8 +1719,7 @@ mod tests {
         assert!(!sig.gemini_has_short);
         assert!(sig.gemini_has_weekly);
         assert!(!sig.has_3p_short);
-        assert!(sig.has_3p_weekly);
-        assert!(!sig.has_argon_weekly);
+        assert!(!sig.has_3p_weekly);
         assert!(sig.cmk75_enabled);
         assert_eq!(sig.cmk75_layer, 5);
         assert!(sig.cmk75_low_frequency);

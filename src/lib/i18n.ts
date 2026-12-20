@@ -159,11 +159,9 @@ export function normalizeTrayProvider(value: unknown): TrayProviderId {
     || value === "gemini_weekly"
     || value === "antigravity_3p"
     || value === "antigravity_3p_weekly"
-    || value === "gemini_argon_weekly"
   ) {
     return value;
   }
-  if (value === "gemini_argon") return "gemini_argon_weekly";
   return "codex";
 }
 

@@ -68,16 +68,6 @@ const geminiSnapshot: ProviderSnapshot = {
         windowSeconds: 604_800,
       },
     },
-    {
-      id: "gemini_argon",
-      displayName: "Gemini 4 Argon",
-      shortWindow: null,
-      weeklyWindow: {
-        remainingPercent: 100,
-        resetsAt: null,
-        windowSeconds: 604_800,
-      },
-    },
   ],
   resetCredits: null,
   resetCreditExpiresAt: [],
@@ -120,7 +110,7 @@ function renderCard(
 }
 
 describe("dual-service overview card", () => {
-  it("displays Codex and Antigravity Gemini, Claude & GPT, and Gemini 4 Argon together", () => {
+  it("displays Codex and Antigravity Gemini and Claude & GPT together", () => {
     renderCard();
 
     expect(screen.getByText("QUOTAPULSE")).toBeInTheDocument();
@@ -129,11 +119,9 @@ describe("dual-service overview card", () => {
     expect(screen.getByText("Claude & GPT")).toBeInTheDocument();
     expect(screen.getByLabelText("Claude & GPT 5-hour quota remaining 0%")).toHaveTextContent("0%");
     expect(screen.getByLabelText("Claude & GPT Weekly quota remaining 44%")).toHaveTextContent("44%");
-    expect(screen.getByText("Gemini 4 Argon")).toBeInTheDocument();
-    expect(screen.getByLabelText("Gemini 4 Argon Weekly quota remaining 100%")).toHaveTextContent("100%");
   });
 
-  it("lets the user switch the taskbar tray source across both 5h and weekly windows including Gemini 4 Argon", () => {
+  it("lets the user switch the taskbar tray source across both 5h and weekly windows", () => {
     const onSelect = vi.fn();
     renderCard([codexSnapshot, geminiSnapshot], preferences, onSelect);
 
@@ -154,9 +142,6 @@ describe("dual-service overview card", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Show Claude & GPT weekly quota/ }));
     expect(onSelect).toHaveBeenCalledWith("antigravity_3p_weekly");
-
-    fireEvent.click(screen.getByRole("button", { name: /Show Gemini 4 Argon weekly quota/ }));
-    expect(onSelect).toHaveBeenCalledWith("gemini_argon_weekly");
   });
 
   it("isolates signed-out state to one provider without hiding the other and offers direct Sign in plus Open Antigravity", () => {
@@ -252,11 +237,11 @@ describe("floating orb multi-provider tracking", () => {
     expect(screen.getByText("1")).toBeInTheDocument();
 
     rerender(
-      <QuotaOrb snapshots={[codexSnapshot, geminiSnapshot]} trayProvider="gemini_argon_weekly" language="en" onDrag={noop} onHover={noop} />,
+      <QuotaOrb snapshots={[codexSnapshot, geminiSnapshot]} trayProvider="gemini_weekly" language="en" onDrag={noop} onHover={noop} />,
     );
-    expect(screen.getByText("100")).toBeInTheDocument();
-    expect(screen.getByText("ARGON")).toBeInTheDocument();
-    expect(screen.getByText("7d")).toBeInTheDocument();
+    expect(screen.getByText("97")).toBeInTheDocument();
+    expect(screen.getByText("GEM·W")).toBeInTheDocument();
+    expect(screen.getByText("93")).toBeInTheDocument();
   });
 
   it("caps large reset credit badges at 99+", () => {
@@ -273,7 +258,7 @@ describe("floating orb multi-provider tracking", () => {
   });
 });
 
-describe("GPT Pro / Gemini Ultra weekly-only subscriptions and service toggles", () => {
+describe("weekly-only tiers (Codex Pro / Gemini Free), mixed Ultra, and service toggles", () => {
   const codexPro: ProviderSnapshot = {
     ...codexSnapshot,
     plan: "PRO",
@@ -285,12 +270,28 @@ describe("GPT Pro / Gemini Ultra weekly-only subscriptions and service toggles",
     },
   };
 
-  const geminiUltra: ProviderSnapshot = {
+  const geminiFree: ProviderSnapshot = {
     ...geminiSnapshot,
-    plan: "ULTRA",
+    plan: "FREE",
     shortWindow: null,
     weeklyWindow: {
       remainingPercent: 91,
+      resetsAt: "2026-08-14T00:00:00Z",
+      windowSeconds: 604_800,
+    },
+    extraPools: [],
+  };
+
+  const geminiUltra: ProviderSnapshot = {
+    ...geminiSnapshot,
+    plan: "ULTRA",
+    shortWindow: {
+      remainingPercent: 91,
+      resetsAt: "2026-08-07T03:15:00Z",
+      windowSeconds: 18_000,
+    },
+    weeklyWindow: {
+      remainingPercent: 97,
       resetsAt: "2026-08-14T00:00:00Z",
       windowSeconds: 604_800,
     },
@@ -298,9 +299,13 @@ describe("GPT Pro / Gemini Ultra weekly-only subscriptions and service toggles",
       {
         id: "antigravity_3p",
         displayName: "Claude & GPT",
-        shortWindow: null,
+        shortWindow: {
+          remainingPercent: 68,
+          resetsAt: "2026-08-07T03:34:00Z",
+          windowSeconds: 18_000,
+        },
         weeklyWindow: {
-          remainingPercent: 56,
+          remainingPercent: 84,
           resetsAt: "2026-08-14T00:00:00Z",
           windowSeconds: 604_800,
         },
@@ -308,49 +313,47 @@ describe("GPT Pro / Gemini Ultra weekly-only subscriptions and service toggles",
     ],
   };
 
-  it("renders GPT Pro and Gemini Ultra weekly-only quotas cleanly without --% or missing 5h tray buttons", () => {
-    renderCard([codexPro, geminiUltra], { ...preferences, trayProvider: "codex" });
+  it("renders Codex Pro and Gemini Free weekly-only quotas cleanly without --% or missing 5h tray buttons", () => {
+    renderCard([codexPro, geminiFree], { ...preferences, trayProvider: "codex" });
 
     expect(screen.getByRole("progressbar", { name: "Codex Weekly quota remaining 82%" })).toHaveAttribute("aria-valuenow", "82");
     expect(screen.getByRole("progressbar", { name: "Gemini Weekly quota remaining 91%" })).toHaveAttribute("aria-valuenow", "91");
-    expect(screen.getByLabelText("Claude & GPT Weekly quota remaining 56%")).toHaveTextContent("56%");
+    expect(screen.queryByText("Claude & GPT")).not.toBeInTheDocument();
     expect(screen.queryByText("--")).not.toBeInTheDocument();
     expect(screen.queryByText(/5h quota unavailable/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Codex \(GPT\) 5-hour quota/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Gemini 5-hour quota/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Claude & GPT 5-hour quota/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Showing Codex \(GPT\) weekly quota/ })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("renders Gemini Ultra with merged Argon cleanly when extraPools is empty", () => {
-    renderCard(
-      [codexPro, { ...geminiUltra, extraPools: [] }],
-      { ...preferences, trayProvider: "gemini_argon_weekly" },
-    );
+  it("renders mixed Codex Pro weekly-only alongside Gemini Ultra dual 5h/weekly windows", () => {
+    renderCard([codexPro, geminiUltra], { ...preferences, trayProvider: "codex_weekly" });
 
-    expect(screen.getByRole("progressbar", { name: "Gemini Weekly quota remaining 91%" })).toHaveAttribute("aria-valuenow", "91");
-    expect(screen.queryByText("Claude & GPT")).not.toBeInTheDocument();
-    expect(screen.queryByText("Gemini 4 Argon")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Showing Gemini weekly quota/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("progressbar", { name: "Codex Weekly quota remaining 82%" })).toHaveAttribute("aria-valuenow", "82");
+    expect(screen.getByRole("progressbar", { name: "Gemini 5-hour quota remaining 91%" })).toHaveAttribute("aria-valuenow", "91");
+    expect(screen.getByLabelText("Claude & GPT 5-hour quota remaining 68%")).toHaveTextContent("68%");
+    expect(screen.getByLabelText("Claude & GPT Weekly quota remaining 84%")).toHaveTextContent("84%");
+    expect(screen.queryByRole("button", { name: /Codex \(GPT\) 5-hour quota/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Show Gemini 5-hour quota/ })).toBeInTheDocument();
   });
 
-  it("falls back smoothly in QuotaOrb for GPT Pro and Gemini Ultra weekly-only quotas", () => {
+  it("falls back smoothly in QuotaOrb for Codex Pro and Gemini Free weekly-only quotas", () => {
     const { rerender } = render(
-      <QuotaOrb snapshots={[codexPro, geminiUltra]} trayProvider="codex" language="en" onDrag={noop} onHover={noop} />,
+      <QuotaOrb snapshots={[codexPro, geminiFree]} trayProvider="codex" language="en" onDrag={noop} onHover={noop} />,
     );
     expect(screen.getByText("82")).toBeInTheDocument();
     expect(screen.getByText("GPT·W")).toBeInTheDocument();
     expect(screen.getByText("1")).toBeInTheDocument();
 
     rerender(
-      <QuotaOrb snapshots={[codexPro, geminiUltra]} trayProvider="gemini" language="en" onDrag={noop} onHover={noop} />,
+      <QuotaOrb snapshots={[codexPro, geminiFree]} trayProvider="gemini" language="en" onDrag={noop} onHover={noop} />,
     );
     expect(screen.getByText("91")).toBeInTheDocument();
     expect(screen.getByText("GEM·W")).toBeInTheDocument();
     expect(screen.getByText("7d")).toBeInTheDocument();
 
     rerender(
-      <QuotaOrb snapshots={[codexPro, geminiUltra]} trayProvider="gemini_argon_weekly" language="en" onDrag={noop} onHover={noop} />,
+      <QuotaOrb snapshots={[codexPro, geminiFree]} trayProvider="antigravity_3p" language="en" onDrag={noop} onHover={noop} />,
     );
     expect(screen.getByText("91")).toBeInTheDocument();
     expect(screen.getByText("GEM·W")).toBeInTheDocument();
