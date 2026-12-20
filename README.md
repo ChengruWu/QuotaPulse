@@ -31,7 +31,7 @@ Windows-only system tray monitor, floating desktop widget, and **FL-ESPORTS CMK7
 - **Multi-source draggable floating orb (`100 × 100`)**: Toggle **Floating widget / 桌面悬浮窗** from the tray menu to float a translucent draggable orb that tracks your active tray quota source (`GPT`, `GPT·W`, `GEM`, `GEM·W`, `3P`, `3P·W`, `ARGON`), shows a corner badge (Codex reset credits or secondary window), expands smoothly on hover while anchoring to screen edges, and supports always-on-top and click-through lock.
 - **Honest health & status indicators**: Healthy (`>= 50%`), caution (`10%–49%`), and critical (`< 10%`) color themes, plus clear stale, signed-out (with one-click **Open Antigravity**), and unavailable states—never fabricates or estimates percentages.
 - **Built-in bilingual UI & signed auto-updates**: One-click Chinese (`zh-CN`) / English (`en`) switch inside the overview card or tray menu, atomic preference persistence (`.json.bak` backup), and signed Windows NSIS auto-updates via the isolated `cmk75-latest` channel (checked on startup and every 6 hours).
-- **FL-ESPORTS CMK75 keyboard LCD (`240 × 135`) sync**: Renders the active tray quota source (health color theme, hero percentage, reset countdown, secondary window, and progress bar) and pushes it to a wired CMK75 over Windows USB HID with low-frequency flash-wear protection, `DeviceID 3411` verification, and `rhythm_service.exe` contention detection.
+- **FL-ESPORTS CMK75 keyboard LCD (`240 × 135`) sync**: Renders the active tray quota source (health color theme, hero percentage, local reset time, secondary window, and progress bar) and pushes it to a wired CMK75 over Windows USB HID with low-frequency flash-wear protection, `DeviceID 3411` verification, and `rhythm_service.exe` contention detection.
 
 ## Interface Preview
 
@@ -107,10 +107,10 @@ QuotaPulse starts hidden in the Windows system tray:
 This edition adds native Windows USB HID screen synchronization for the **FL-ESPORTS CMK75** (`VID 0x3151`, `PID 0x4015`, `UsagePage 0xFFFF`, `Usage 0x0002`, verified `DeviceID 3411`):
 
 - **Wired USB connection**: Uses the CMK75 wired vendor HID upload protocol (`0xA5` handshake + 1158 `0x25` RGB565 column-major packets) and checks HID availability before rendering so unplugged/wireless sessions incur minimal overhead.
-- **Follows your active tray source & language**: Displays the currently selected tray quota pool (`CODEX`, `GEMINI`, `CLAUDE/GPT`, or `ARGON`, `5H` or `WK`), health status badge, big percentage, compact reset countdown, secondary window, and bottom progress bar in Chinese or English.
+- **Follows your active tray source & language**: Displays the currently selected tray quota pool (`CODEX`, `GEMINI`, `CLAUDE/GPT`, or `ARGON`, `5H` or `WK`), health status badge, big percentage, local absolute reset time, secondary window, and bottom progress bar in Chinese or English.
 - **Flash-wear protection**:
-  - **Low-frequency mode (default)**: Pushes immediately on layer/source/tier/status/language changes or `>= 5%` movement; small drifts or countdown ticks refresh at most every **30 minutes**.
-  - **Real-time mode**: Pushes immediately on core data changes; countdown-only ticks throttle adaptively (`60s` when `<= 10m` left, `120s` under `60m`, `300s` otherwise).
+  - **Low-frequency mode (default)**: Pushes immediately on layer/source/tier/status/language changes or `>= 5%` movement; small drifts or reset-label transitions refresh at most every **30 minutes** (showing local reset clock keeps the screen accurate without frequent writes).
+  - **Real-time mode**: Pushes immediately on core data changes; reset-label-only transitions throttle adaptively (`60s` when `<= 10m` left, `120s` under `60m`, `300s` otherwise).
   - **Failure backoff**: Automatic retries wait `60s` after a disconnect or contention error; **Push now / 立即推送** forces an immediate one-shot sync even if auto-sync is turned off.
 - **Driver contention guard**: If F.L Driver's `rhythm_service.exe` holds the HID interface concurrently in music/screen-sync LED mode (`LedMode 20–22`), QuotaPulse skips the upload cleanly instead of risking a corrupted frame.
 - **Diagnostics & standalone script**: The latest single-line push result is written to `%TEMP%\quotapulse-cmk75.log`. You can also test rendering or manual pushes independently with `scripts/cmk75-screen-test.ps1` (`-PreviewOnly` by default, or `-Push -Layer 5`).

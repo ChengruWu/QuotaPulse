@@ -3,7 +3,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Datelike, Local, TimeZone, Timelike, Utc};
 
 use crate::{
     models::{ProviderSnapshot, UsageWindow, WidgetPreferences},
@@ -62,18 +62,17 @@ pub struct Cmk75CardModel {
     pub remaining_minutes: Option<i64>,
 }
 
-pub fn format_compact_reset(
+pub fn format_reset_clock_in_tz<Tz: TimeZone>(
     resets_at: Option<&str>,
-    now: DateTime<Utc>,
+    now: DateTime<Tz>,
     language: &str,
 ) -> (Option<i64>, String) {
     let Some(target) = resets_at.and_then(|value| DateTime::parse_from_rfc3339(value).ok()) else {
         return (None, "--".into());
     };
-    let delta_secs = target
-        .with_timezone(&Utc)
-        .signed_duration_since(now)
-        .num_seconds();
+    let now_utc = now.with_timezone(&Utc);
+    let target_utc = target.with_timezone(&Utc);
+    let delta_secs = target_utc.signed_duration_since(now_utc).num_seconds();
     if delta_secs <= 0 {
         let label = if language == "en" {
             "Soon"
@@ -82,19 +81,31 @@ pub fn format_compact_reset(
         };
         return (Some(0), label.into());
     }
-    let minutes = (delta_secs + 59) / 60;
-    let formatted = if minutes < 60 {
-        format!("{minutes}m")
-    } else if minutes < 24 * 60 {
-        let hours = minutes / 60;
-        let rest = minutes % 60;
-        format!("{hours}h {rest}m")
+    let remaining_minutes = (delta_secs + 59) / 60;
+    let tz = now.timezone();
+    let target_local = target_utc.with_timezone(&tz);
+    let day_diff = target_local
+        .date_naive()
+        .signed_duration_since(now.date_naive())
+        .num_days();
+    let formatted = if day_diff == 0 {
+        format!("{:02}:{:02}", target_local.hour(), target_local.minute())
+    } else if day_diff == 1 {
+        if language == "en" {
+            format!("Tmr {:02}:{:02}", target_local.hour(), target_local.minute())
+        } else {
+            format!("明 {:02}:{:02}", target_local.hour(), target_local.minute())
+        }
     } else {
-        let days = minutes / (24 * 60);
-        let hours = (minutes / 60) % 24;
-        format!("{days}d {hours}h")
+        format!(
+            "{}/{} {:02}:{:02}",
+            target_local.month(),
+            target_local.day(),
+            target_local.hour(),
+            target_local.minute()
+        )
     };
-    (Some(minutes), formatted)
+    (Some(remaining_minutes), formatted)
 }
 
 pub fn countdown_cooldown_for(remaining_minutes: Option<i64>) -> Duration {
@@ -226,11 +237,20 @@ pub fn build_card_model(
     preferences: &WidgetPreferences,
     now: DateTime<Utc>,
 ) -> Cmk75CardModel {
+    build_card_model_in_tz(snapshots, preferences, now.with_timezone(&Local))
+}
+
+pub fn build_card_model_in_tz<Tz: TimeZone>(
+    snapshots: &[ProviderSnapshot],
+    preferences: &WidgetPreferences,
+    now: DateTime<Tz>,
+) -> Cmk75CardModel {
     let prefs = preferences.clone().normalized();
     let is_en = prefs.language == "en";
-    let resolved = resolve_tray_provider(snapshots, &prefs, now, false);
+    let now_utc = now.with_timezone(&Utc);
+    let resolved = resolve_tray_provider(snapshots, &prefs, now_utc, false);
     let selected = select_card_source(snapshots, &resolved);
-    let reset_title = if is_en { "RESETS IN" } else { "重置倒计时" }.to_string();
+    let reset_title = if is_en { "RESETS AT" } else { "重置时间" }.to_string();
 
     let Some(snapshot) = selected.snapshot else {
         return Cmk75CardModel {
@@ -274,7 +294,7 @@ pub fn build_card_model(
         };
     }
 
-    let can_show = snapshot_can_show_percent(snapshot, now);
+    let can_show = snapshot_can_show_percent(snapshot, now_utc);
     let Some(window) = selected.primary.filter(|_| can_show) else {
         let expired = snapshot.status == "stale";
         let status_badge = match (expired, is_en) {
@@ -314,7 +334,7 @@ pub fn build_card_model(
     };
 
     let (remaining_minutes, reset_value) =
-        format_compact_reset(window.resets_at.as_deref(), now, &prefs.language);
+        format_reset_clock_in_tz(window.resets_at.as_deref(), now, &prefs.language);
 
     let secondary_line = if let Some(sec) = selected.secondary {
         let sec_pct = clamp_percent(sec.remaining_percent);
@@ -650,11 +670,19 @@ pub fn render_card_rgba(model: &Cmk75CardModel) -> Vec<u8> {
 
     let reset_is_ascii = model.reset_value.is_ascii();
     let reset_font = if reset_is_ascii { "Segoe UI" } else { "Microsoft YaHei UI" };
-    let mut val_mask = render_text_mask(&model.reset_value, reset_font, if reset_is_ascii { 19 } else { 16 }, true);
-    if val_mask.ink_width() > 86 {
-        val_mask = render_text_mask(&model.reset_value, reset_font, 14, true);
+    let size_candidates: &[i32] = if reset_is_ascii {
+        &[20, 18, 16, 15, 14, 13]
+    } else {
+        &[17, 16, 15, 14, 13]
+    };
+    let mut val_mask = TextMask::empty();
+    for &px in size_candidates {
+        val_mask = render_text_mask(&model.reset_value, reset_font, px, true);
+        if val_mask.ink_width() <= 86 {
+            break;
+        }
     }
-    blit_text_ink_origin(&mut buf, &val_mask, 143, 62, [0xF1, 0xF5, 0xF9], 231);
+    blit_text_centered_y(&mut buf, &val_mask, 143, 60, 20, [0xF1, 0xF5, 0xF9], 231);
 
     let sub_mask = render_text_mask(&model.core.secondary_line, ui_font, 11, false);
     blit_text_ink_origin(&mut buf, &sub_mask, 143, 86, [0x8A, 0x9C, 0xB8], 230);
@@ -1718,7 +1746,7 @@ fn should_push_low_frequency(last: &PushedRecord, model: &Cmk75CardModel, now: I
             return true;
         }
     }
-    // Small percentage drifts, countdown ticks, secondary line: periodic refresh only.
+    // Small percentage drifts, reset-time transitions, secondary line: periodic refresh only.
     let changed = a != b || last.reset_value != model.reset_value;
     changed && now.saturating_duration_since(last.pushed_at) >= LOW_FREQ_REFRESH_INTERVAL
 }
@@ -1843,6 +1871,11 @@ mod tests {
             .with_timezone(&Utc)
     }
 
+    fn ts_utc8(value: &str) -> DateTime<chrono::FixedOffset> {
+        let tz = chrono::FixedOffset::east_opt(8 * 3600).unwrap();
+        ts(value).with_timezone(&tz)
+    }
+
     fn window(percent: f64, resets_at: Option<&str>, window_seconds: u64) -> UsageWindow {
         UsageWindow {
             remaining_percent: percent,
@@ -1870,7 +1903,7 @@ mod tests {
                 provider: "gemini".into(),
                 display_name: "GEMINI".into(),
                 plan: Some("PRO".into()),
-                short_window: Some(window(43.4, Some("2026-12-20T15:42:00Z"), 18_000)),
+                short_window: Some(window(43.4, Some("2026-12-20T17:15:00Z"), 18_000)),
                 weekly_window: Some(window(88.0, Some("2026-12-26T00:00:00Z"), 604_800)),
                 extra_pools: vec![
                     QuotaPool {
@@ -1896,35 +1929,72 @@ mod tests {
     }
 
     #[test]
-    fn formats_compact_reset_matching_ceiling_minutes() {
-        let now = ts("2026-12-20T12:00:00Z");
+    fn formats_absolute_local_reset_clock_across_day_boundaries() {
+        // 2026-12-20 20:00:00 +08:00
+        let now = ts_utc8("2026-12-20T12:00:00Z");
+        // Same day: 20:24
         assert_eq!(
-            format_compact_reset(Some("2026-12-20T12:24:01Z"), now, "zh-CN"),
-            (Some(25), "25m".into())
+            format_reset_clock_in_tz(Some("2026-12-20T12:24:01Z"), now, "zh-CN"),
+            (Some(25), "20:24".into())
+        );
+        // Same day: 22:25
+        assert_eq!(
+            format_reset_clock_in_tz(Some("2026-12-20T14:25:00Z"), now, "en"),
+            (Some(145), "22:25".into())
+        );
+        // Next day: 明 01:15 / Tmr 01:15
+        assert_eq!(
+            format_reset_clock_in_tz(Some("2026-12-20T17:15:00Z"), now, "zh-CN"),
+            (Some(315), "明 01:15".into())
         );
         assert_eq!(
-            format_compact_reset(Some("2026-12-20T15:42:00Z"), now, "zh-CN"),
-            (Some(222), "3h 42m".into())
+            format_reset_clock_in_tz(Some("2026-12-20T17:15:00Z"), now, "en"),
+            (Some(315), "Tmr 01:15".into())
+        );
+        // Year-end rollover (next day): 2026-12-31 23:30 +08 -> 2027-01-01 01:05 +08
+        let nye = ts_utc8("2026-12-31T15:30:00Z");
+        assert_eq!(
+            format_reset_clock_in_tz(Some("2026-12-31T17:05:00Z"), nye, "zh-CN"),
+            (Some(95), "明 01:05".into())
         );
         assert_eq!(
-            format_compact_reset(Some("2026-12-24T15:00:00Z"), now, "en"),
-            (Some(4 * 1440 + 180), "4d 3h".into())
+            format_reset_clock_in_tz(Some("2026-12-31T17:05:00Z"), nye, "en"),
+            (Some(95), "Tmr 01:05".into())
         );
+        // Multi-day: 2026-12-24 23:00 +08
         assert_eq!(
-            format_compact_reset(Some("2026-12-20T11:59:00Z"), now, "zh-CN"),
+            format_reset_clock_in_tz(Some("2026-12-24T15:00:00Z"), now, "en"),
+            (Some(4 * 1440 + 180), "12/24 23:00".into())
+        );
+        // Past / due
+        assert_eq!(
+            format_reset_clock_in_tz(Some("2026-12-20T11:59:00Z"), now, "zh-CN"),
             (Some(0), "即将重置".into())
         );
         assert_eq!(
-            format_compact_reset(Some("2026-12-20T11:59:00Z"), now, "en"),
+            format_reset_clock_in_tz(Some("2026-12-20T11:59:00Z"), now, "en"),
             (Some(0), "Soon".into())
         );
-        assert_eq!(format_compact_reset(None, now, "en"), (None, "--".into()));
+        // Missing
+        assert_eq!(format_reset_clock_in_tz(None, now, "en"), (None, "--".into()));
     }
 
     #[test]
     fn builds_card_models_across_sources_and_error_states() {
-        let now = ts("2026-12-20T12:00:00Z");
+        let now = ts_utc8("2026-12-20T12:00:00Z");
         let snaps = sample_snapshots();
+
+        let codex_prefs = WidgetPreferences {
+            tray_provider: "codex".into(),
+            language: "zh-CN".into(),
+            cmk75_layer: 5,
+            ..WidgetPreferences::default()
+        };
+        let codex = build_card_model_in_tz(&snaps, &codex_prefs, now);
+        assert_eq!(codex.core.brand_badge, "CODEX · 5H");
+        assert_eq!(codex.reset_title, "重置时间");
+        assert_eq!(codex.reset_value, "22:25");
+        assert_eq!(codex.core.secondary_line, "周额度 42%");
 
         let gemini_prefs = WidgetPreferences {
             tray_provider: "gemini".into(),
@@ -1932,12 +2002,13 @@ mod tests {
             cmk75_layer: 5,
             ..WidgetPreferences::default()
         };
-        let model = build_card_model(&snaps, &gemini_prefs, now);
+        let model = build_card_model_in_tz(&snaps, &gemini_prefs, now);
         assert_eq!(model.core.brand_badge, "GEMINI · 5H");
         assert_eq!(model.core.percent, Some(43));
         assert_eq!(model.core.tier, CardTier::Caution);
         assert_eq!(model.core.status_badge, "预警");
-        assert_eq!(model.reset_value, "3h 42m");
+        assert_eq!(model.reset_title, "重置时间");
+        assert_eq!(model.reset_value, "明 01:15");
         assert_eq!(model.core.secondary_line, "周额度 88%");
 
         let pool_3p_prefs = WidgetPreferences {
@@ -1945,12 +2016,13 @@ mod tests {
             language: "en".into(),
             ..WidgetPreferences::default()
         };
-        let pool_3p = build_card_model(&snaps, &pool_3p_prefs, now);
+        let pool_3p = build_card_model_in_tz(&snaps, &pool_3p_prefs, now);
         assert_eq!(pool_3p.core.brand_badge, "CLAUDE/GPT · 5H");
         assert_eq!(pool_3p.core.percent, Some(7));
         assert_eq!(pool_3p.core.tier, CardTier::Critical);
         assert_eq!(pool_3p.core.status_badge, "LOW");
-        assert_eq!(pool_3p.reset_value, "24m");
+        assert_eq!(pool_3p.reset_title, "RESETS AT");
+        assert_eq!(pool_3p.reset_value, "20:24");
         assert_eq!(pool_3p.core.secondary_line, "WK 55%");
 
         let argon_prefs = WidgetPreferences {
@@ -1958,10 +2030,11 @@ mod tests {
             language: "zh-CN".into(),
             ..WidgetPreferences::default()
         };
-        let argon = build_card_model(&snaps, &argon_prefs, now);
+        let argon = build_card_model_in_tz(&snaps, &argon_prefs, now);
         assert_eq!(argon.core.brand_badge, "ARGON · WK");
         assert_eq!(argon.core.percent, Some(100));
         assert_eq!(argon.core.tier, CardTier::Healthy);
+        assert_eq!(argon.reset_value, "12/27 08:00");
         assert_eq!(argon.core.secondary_line, "Gemini 43%");
 
         let signed_out = vec![ProviderSnapshot::failure_for(
@@ -1970,7 +2043,7 @@ mod tests {
             "signed_out",
             "Sign in required",
         )];
-        let so_model = build_card_model(&signed_out, &gemini_prefs, now);
+        let so_model = build_card_model_in_tz(&signed_out, &gemini_prefs, now);
         assert_eq!(so_model.core.percent, None);
         assert_eq!(so_model.core.tier, CardTier::Unknown);
         assert_eq!(so_model.core.status_badge, "未登录");
@@ -1979,14 +2052,14 @@ mod tests {
 
     #[test]
     fn enforces_flash_wear_cooldown_while_pushing_core_changes_immediately() {
-        let now = ts("2026-12-20T12:00:00Z");
+        let now = ts_utc8("2026-12-20T12:00:00Z");
         let snaps = sample_snapshots();
         let prefs = WidgetPreferences {
             tray_provider: "gemini".into(),
             cmk75_sync_mode: "realtime".into(),
             ..WidgetPreferences::default()
         };
-        let model = build_card_model(&snaps, &prefs, now);
+        let model = build_card_model_in_tz(&snaps, &prefs, now);
         let t0 = Instant::now();
 
         assert!(should_push_model(None, None, &model, t0, false));
@@ -1996,20 +2069,20 @@ mod tests {
             reset_value: model.reset_value.clone(),
             pushed_at: t0,
         };
-        // Unchanged -> skip
+        // Unchanged -> skip (absolute reset clock stays stable between polls)
         assert!(!should_push_model(Some(&last), None, &model, t0 + Duration::from_secs(600), false));
 
-        // Countdown-only tick with > 60m remaining -> requires 300s cooldown
+        // Reset-label transition with > 60m remaining -> requires 300s cooldown
         let mut ticked = model.clone();
-        ticked.reset_value = "3h 41m".into();
+        ticked.reset_value = "01:15".into();
         ticked.remaining_minutes = Some(221);
         assert!(!should_push_model(Some(&last), None, &ticked, t0 + Duration::from_secs(299), false));
         assert!(should_push_model(Some(&last), None, &ticked, t0 + Duration::from_secs(300), false));
         // Manual force always bypasses cooldown
         assert!(should_push_model(Some(&last), None, &ticked, t0 + Duration::from_secs(1), true));
 
-        // Countdown-only tick with <= 10m remaining -> 60s cooldown
-        ticked.reset_value = "9m".into();
+        // Reset-label transition with <= 10m remaining -> 60s cooldown
+        ticked.reset_value = "即将重置".into();
         ticked.remaining_minutes = Some(9);
         assert!(!should_push_model(Some(&last), None, &ticked, t0 + Duration::from_secs(59), false));
         assert!(should_push_model(Some(&last), None, &ticked, t0 + Duration::from_secs(60), false));
@@ -2027,13 +2100,13 @@ mod tests {
 
     #[test]
     fn low_frequency_mode_only_pushes_meaningful_changes() {
-        let now = ts("2026-12-20T12:00:00Z");
+        let now = ts_utc8("2026-12-20T12:00:00Z");
         let snaps = sample_snapshots();
         let prefs = WidgetPreferences {
             tray_provider: "gemini".into(),
             ..WidgetPreferences::default()
         };
-        let model = build_card_model(&snaps, &prefs, now);
+        let model = build_card_model_in_tz(&snaps, &prefs, now);
         assert!(model.low_frequency, "low-frequency mode should be the default");
         let t0 = Instant::now();
         let last = PushedRecord {
@@ -2042,9 +2115,9 @@ mod tests {
             pushed_at: t0,
         };
 
-        // Countdown tick alone: wait for the 30-minute periodic refresh.
+        // Reset-label change alone: wait for the 30-minute periodic refresh.
         let mut ticked = model.clone();
-        ticked.reset_value = "9m".into();
+        ticked.reset_value = "01:15".into();
         ticked.remaining_minutes = Some(9);
         assert!(!should_push_model(Some(&last), None, &ticked, t0 + Duration::from_secs(29 * 60), false));
         assert!(should_push_model(Some(&last), None, &ticked, t0 + Duration::from_secs(30 * 60), false));
@@ -2141,7 +2214,7 @@ mod tests {
         let dir = std::env::var("CMK75_PREVIEW_DIR").expect("CMK75_PREVIEW_DIR not set");
         let dir_path = std::path::Path::new(&dir);
         std::fs::create_dir_all(dir_path).unwrap();
-        let now = ts("2026-12-20T12:00:00Z");
+        let now = ts_utc8("2026-12-20T12:00:00Z");
         let snaps = sample_snapshots();
 
         let cases = [
@@ -2161,7 +2234,7 @@ mod tests {
                 language: lang.into(),
                 ..WidgetPreferences::default()
             };
-            let model = build_card_model(&snaps, &prefs, now);
+            let model = build_card_model_in_tz(&snaps, &prefs, now);
             let rgba = render_card_rgba(&model);
             let row_stride = SCREEN_WIDTH * 3; // 720, already multiple of 4
             let pixel_bytes = row_stride * SCREEN_HEIGHT;

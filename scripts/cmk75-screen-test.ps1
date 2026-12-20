@@ -7,7 +7,7 @@ param(
 
     [string]$Window = '5H',
 
-    [string]$Reset = '3h 42m',
+    [string]$Reset = '22:25',
 
     [string]$Secondary = '',
 
@@ -320,8 +320,8 @@ public static class Cmk75ScreenTool
                 g.DrawLine(divPen, 134f, 44f, 134f, 95f);
             }
 
-            // Right info column: Reset countdown + optional secondary / sync time
-            string resetTitle = isZh ? "重置倒计时" : "RESETS IN";
+            // Right info column: Local absolute reset time + optional secondary / sync time
+            string resetTitle = isZh ? "重置时间" : "RESETS AT";
             string resetVal = string.IsNullOrWhiteSpace(resetText) ? "--" : resetText;
             string subLine = !string.IsNullOrWhiteSpace(secondaryText)
                 ? secondaryText
